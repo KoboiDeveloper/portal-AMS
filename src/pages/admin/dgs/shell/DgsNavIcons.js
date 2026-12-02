@@ -112,6 +112,36 @@ export const IconSettings = () => (
   </Svg>
 );
 
+/** Master DGS — grid app */
+export const IconDgs = () => (
+  <Svg>
+    <rect x="3.5" y="3.5" width="7" height="7" rx="1.4" {...stroke} />
+    <rect x="13.5" y="3.5" width="7" height="7" rx="1.4" {...stroke} />
+    <rect x="3.5" y="13.5" width="7" height="7" rx="1.4" {...stroke} />
+    <rect x="13.5" y="13.5" width="7" height="7" rx="1.4" {...stroke} />
+  </Svg>
+);
+
+/** Master Shopee — tas belanja + aksen */
+export const IconShopee = () => (
+  <Svg className="dgs-nav-icon--shopee">
+    <path
+      d="M6.2 8.5h11.6l-.7 10.2a1.6 1.6 0 0 1-1.6 1.5H8.5a1.6 1.6 0 0 1-1.6-1.5L6.2 8.5Z"
+      {...stroke}
+    />
+    <path d="M9.2 8.5V7a2.8 2.8 0 0 1 5.6 0v1.5" {...stroke} />
+    <circle className="dgs-nav-icon__accent" cx="12" cy="14.5" r="1.6" />
+  </Svg>
+);
+
+/** Master TikTok — nota musik sederhana */
+export const IconTiktok = () => (
+  <Svg>
+    <path d="M14.2 4.5v9.1a3.4 3.4 0 1 1-2.4-3.25V8.2c.7.2 1.5.4 2.4.55V4.5Z" {...stroke} />
+    <path d="M14.2 6.4c1.1 1.15 2.55 1.9 4.2 2.05" {...stroke} />
+  </Svg>
+);
+
 export const DGS_NAV_ICONS = {
   home: IconHome,
   quick: IconQuick,
@@ -121,6 +151,9 @@ export const DGS_NAV_ICONS = {
   analytics: IconAnalytics,
   finance: IconFinance,
   settings: IconSettings,
+  dgs: IconDgs,
+  shopee: IconShopee,
+  tiktok: IconTiktok,
 };
 
 export default DGS_NAV_ICONS;

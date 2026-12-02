@@ -15,4 +15,11 @@ export { default as ScAttentionBar } from "./ScAttentionBar";
 export { default as ScFilterChips, ScChip } from "./ScFilterChips";
 export { default as ScSettlementStrip } from "./ScSettlementStrip";
 export { default as ScQuickAccessModal } from "./ScQuickAccessModal";
-export { DGS_SC_MODULES, DGS_NAV_GROUPS, DGS_ROUTE_ACCESS, collectNavModuleCodes } from "./dgsModuleMap";
+export {
+  DGS_SC_MODULES,
+  DGS_NAV_GROUPS,
+  DGS_NAV_SECTIONS,
+  DGS_ROUTE_ACCESS,
+  collectNavModuleCodes,
+  findNavSectionIdForPath,
+} from "./dgsModuleMap";

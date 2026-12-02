@@ -40,3 +40,14 @@ export const postDgsReturConfirm = (formData) =>
     headers: { "Content-Type": "multipart/form-data" },
     timeout: 180000,
   });
+
+/** Shopee Open API proxy */
+export const getDgsShopeeTokenStatus = () => api.get(`${base}/shopee/token-status`);
+export const getDgsShopeeOrders = (params = {}) =>
+  api.get(`${base}/shopee/orders`, { params, timeout: 120000 });
+export const getDgsShopeeReturns = (params = {}) =>
+  api.get(`${base}/shopee/returns`, { params, timeout: 120000 });
+export const getDgsShopeeEscrow = (orderSn) =>
+  api.get(`${base}/shopee/escrow`, { params: { order_sn: orderSn }, timeout: 60000 });
+export const getDgsShopeeItems = (params = {}) =>
+  api.get(`${base}/shopee/items`, { params, timeout: 120000 });

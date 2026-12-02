@@ -27,6 +27,7 @@ export { default as RegTaxiPaymentDashPage } from "./RegTaxiPaymentDashPage";
 export { default as RegRptPromosiPage } from "./RegPromosiPage";
 export { default as RegRptAsbcQtyPage } from "./RegAsbcQtyPage";
 export { default as RegRptKoleksiPage } from "./RegKoleksiPage";
+export { default as RegRptSalesKonsinyasiPage } from "./RegSalesKonsinyasiPage";
 export { default as RegRptSalesManpowerPage } from "./RegSalesManpowerPage";
 export { default as RegRptTrStInPage } from "./RegTrStInPage";
 export { default as RegRptOutstandingPage } from "./RegOutstandingPage";

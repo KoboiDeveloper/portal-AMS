@@ -23,6 +23,76 @@
 .dgs-pill.is-bad { background: #fde1e1; color: #b42318; }
 
 .dgs-table-wrap { overflow: auto; max-height: 52vh; border: 1px solid #dbdfea; background: #fff; }
+
+.dgs-shopee-token {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.dgs-shopee-orders {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.dgs-shopee-order-card {
+  background: #fff;
+  border: 1px solid #e3e5e7;
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+.dgs-shopee-order-card__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.dgs-shopee-order-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 0.75rem;
+  color: #6d7588;
+  margin-bottom: 8px;
+}
+.dgs-shopee-order-card__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dgs-shopee-order-card__item img {
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid #e3e5e7;
+}
+.dgs-shopee-escrow .dgs-mini-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+.dgs-shopee-escrow .dgs-mini-kpis > div {
+  background: #fff;
+  border: 1px solid #e3e5e7;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.dgs-shopee-escrow .dgs-mini-kpis span {
+  display: block;
+  font-size: 0.7rem;
+  color: #6d7588;
+}
+.dgs-shopee-json {
+  max-height: 320px;
+  overflow: auto;
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+}
 .dgs-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
 .dgs-table th, .dgs-table td { padding: 7px 10px; border-bottom: 1px solid #edf0f7; white-space: nowrap; vertical-align: middle; }
 .dgs-table thead th { position: sticky; top: 0; background: #f5f6fa; color: #526484; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; z-index: 1; }

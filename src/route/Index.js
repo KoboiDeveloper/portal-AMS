@@ -254,6 +254,7 @@ import {
   RegRptPromosiPage,
   RegRptAsbcQtyPage,
   RegRptKoleksiPage,
+  RegRptSalesKonsinyasiPage,
   RegRptSalesManpowerPage,
   RegRptTrStInPage,
   RegRptOutstandingPage,
@@ -327,6 +328,11 @@ import DgsGudangReturPage from "../pages/admin/dgs/DgsGudangReturPage";
 import DgsPrasalesPage from "../pages/admin/dgs/DgsPrasalesPage";
 import DgsProductAnalysisPage from "../pages/admin/dgs/DgsProductAnalysisPage";
 import DgsKomisiSettingPage from "../pages/admin/dgs/DgsKomisiSettingPage";
+import DgsShopeePlaceholderPage from "../pages/admin/dgs/DgsShopeePlaceholderPage";
+import DgsShopeeOrdersPage from "../pages/admin/dgs/DgsShopeeOrdersPage";
+import DgsShopeeReturnsPage from "../pages/admin/dgs/DgsShopeeReturnsPage";
+import DgsShopeeSalesPage from "../pages/admin/dgs/DgsShopeeSalesPage";
+import DgsShopeeProductsPage from "../pages/admin/dgs/DgsShopeeProductsPage";
 import { appPath } from "../lib/paths";
 
 const LegacyUserMenuRedirect = () => {
@@ -679,6 +685,7 @@ const Router = () => {
             <Route path="regional/rpt/sales/promosi" element={<RegRptPromosiPage />} />
             <Route path="regional/rpt/sales/asbc-qty" element={<RegRptAsbcQtyPage />} />
             <Route path="regional/rpt/sales/koleksi" element={<RegRptKoleksiPage />} />
+            <Route path="regional/rpt/sales/sales-konsinyasi" element={<RegRptSalesKonsinyasiPage />} />
             <Route path="regional/rpt/sales/sales-manpower" element={<RegRptSalesManpowerPage />} />
             <Route path="regional/rpt/inv/tr-st-in" element={<RegRptTrStInPage />} />
             <Route path="regional/rpt/inv/outstanding" element={<RegRptOutstandingPage />} />
@@ -724,6 +731,14 @@ const Router = () => {
             <Route path="ar-realisasi" element={<RegMpArRealisasiPage dgs />} />
             <Route path="retur" element={<DgsGudangReturPage />} />
             <Route path="komisi-setting" element={<DgsKomisiSettingPage />} />
+            <Route path="shopee/pesanan" element={<DgsShopeeOrdersPage />} />
+            <Route path="shopee/barang" element={<DgsShopeeProductsPage />} />
+            <Route path="shopee/penjualan" element={<DgsShopeeSalesPage />} />
+            <Route path="shopee/retur" element={<DgsShopeeReturnsPage />} />
+            <Route path="tiktok/pesanan" element={<DgsShopeePlaceholderPage />} />
+            <Route path="tiktok/barang" element={<DgsShopeePlaceholderPage />} />
+            <Route path="tiktok/penjualan" element={<DgsShopeePlaceholderPage />} />
+            <Route path="tiktok/retur" element={<DgsShopeePlaceholderPage />} />
           </Route>
           <Route path="dashboard" element={<Navigate to={appPath("/admin/dashboard")} replace />} />
           <Route path="profile" element={<AdminProfilePage />} />
