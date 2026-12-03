@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ExcelJS from "exceljs";
 import Head from "../../../layout/head/Head";
 import Content from "../../../layout/content/Content";
 import {
@@ -8,6 +9,7 @@ import {
   BlockHead,
   BlockHeadContent,
   BlockTitle,
+  Button,
   Icon,
   RSelect,
 } from "../../../components/Component";
@@ -15,8 +17,9 @@ import AccessGuard from "../../../components/admin/AccessGuard";
 import ErrorState from "../../../components/admin/common/ErrorState";
 import AppDateRangePicker from "../../../components/AppDateRangePicker";
 import { PageSmoothScroll } from "../../../components/PageSmoothScroll";
-import { createRegionalService, regionalLookupOptions } from "../../../services/regional/regional.service";
+import { createRegionalService } from "../../../services/regional/regional.service";
 import { extractRows, isSuccess } from "../../../lib/response";
+import { saveXlsxFile } from "../../../lib/exportStyledXlsx";
 import { RivStickyThead } from "./RivStickyThead";
 import "./reg-reg-report.css";
 import "./reg-daily-sales.css";
@@ -39,10 +42,12 @@ const filterSelectStyles = {
 };
 
 const BRAND_OPTS = [
+  { value: "ALL", label: "ALL" },
   { value: "YORS", label: "YORS" },
   { value: "CRUSITA", label: "CRUSITA" },
 ];
 const ALL_OPT = { value: "ALL", label: "ALL" };
+const HIDDEN_STORES = new Set(["7777"]);
 
 const todayYmd = () => {
   const d = new Date();
@@ -77,11 +82,125 @@ const cellOf = (r, key) => {
   return hit != null ? r[hit] : null;
 };
 
+const moneyFmt = "#,##0";
+
+const buildKonsinyasiWorkbook = async (source) => {
+  const wb = new ExcelJS.Workbook();
+  const detail = wb.addWorksheet("Detail");
+  const headers = ["NO", "BILLING CODE", "DATE", "STORE", "PLU", "ARTICLE", "DESC", "BRAND", "NET"];
+  const headerRow = detail.addRow(headers);
+  headerRow.font = { bold: true };
+  headerRow.eachCell((cell) => {
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD6E6F5" } };
+    cell.alignment = { horizontal: "center" };
+  });
+  source.forEach((r, i) => {
+    const row = detail.addRow([
+      i + 1,
+      r.BillCode || "",
+      fmtDate(r.Tanggal_Transaksi) === "—" ? "" : fmtDate(r.Tanggal_Transaksi),
+      r.ID_STORE || "",
+      r.PLU || "",
+      r.ARTICLE || "",
+      r.DESKRIPSI || "",
+      String(r.BRAND || "").toUpperCase(),
+      Number(r.Net || 0),
+    ]);
+    row.getCell(9).numFmt = moneyFmt;
+  });
+  const lastData = source.length + 1;
+  const total = detail.addRow(["", "", "", "", "", "", "TOTAL", "", { formula: `SUM(I2:I${lastData})` }]);
+  total.font = { bold: true };
+  total.getCell(9).numFmt = moneyFmt;
+  detail.columns = [
+    { width: 8 },
+    { width: 18 },
+    { width: 22 },
+    { width: 12 },
+    { width: 18 },
+    { width: 16 },
+    { width: 36 },
+    { width: 14 },
+    { width: 16 },
+  ];
+
+  const rekap = wb.addWorksheet("Rekap");
+  rekap.getCell("A1").value = "Sum of NET";
+  rekap.getCell("D1").value = "Hutang Konsinyasi";
+  rekap.getCell("E1").value = "Fee Konsinyasi";
+  rekap.getRow(1).font = { bold: true };
+  rekap.getCell("A2").value = "Desc2";
+  rekap.getCell("B2").value = "STORE";
+  rekap.getCell("C2").value = "Total";
+  rekap.getCell("D2").value = 0.75;
+  rekap.getCell("D2").numFmt = "0%";
+  rekap.getCell("E2").value = 0.25;
+  rekap.getCell("E2").numFmt = "0%";
+  rekap.getRow(2).font = { bold: true };
+
+  const groups = new Map();
+  source.forEach((r) => {
+    const brand = String(r.BRAND || "").toUpperCase();
+    const store = String(r.ID_STORE || "");
+    if (!brand || !store) return;
+    if (!groups.has(brand)) groups.set(brand, new Set());
+    groups.get(brand).add(store);
+  });
+
+  let rowNo = 3;
+  const brandTotalRows = [];
+  [...groups.keys()].sort().forEach((brand) => {
+    const stores = [...groups.get(brand)].sort((a, b) => a.localeCompare(b));
+    rekap.getCell(`A${rowNo}`).value = brand;
+    rekap.getCell(`A${rowNo}`).font = { bold: true };
+    const brandRow = rowNo;
+    rowNo += 1;
+    const firstStore = rowNo;
+    stores.forEach((store) => {
+      rekap.getCell(`B${rowNo}`).value = store;
+      rekap.getCell(`C${rowNo}`).value = {
+        formula: `SUMIFS(Detail!$I$2:$I$${lastData},Detail!$H$2:$H$${lastData},$A$${brandRow},Detail!$D$2:$D$${lastData},B${rowNo})`,
+      };
+      rekap.getCell(`D${rowNo}`).value = { formula: `C${rowNo}*$D$2` };
+      rekap.getCell(`E${rowNo}`).value = { formula: `D${rowNo}*$E$2` };
+      rekap.getCell(`C${rowNo}`).numFmt = moneyFmt;
+      rekap.getCell(`D${rowNo}`).numFmt = moneyFmt;
+      rekap.getCell(`E${rowNo}`).numFmt = moneyFmt;
+      rowNo += 1;
+    });
+    const lastStore = rowNo - 1;
+    rekap.getCell(`A${rowNo}`).value = `${brand} Total`;
+    rekap.getCell(`C${rowNo}`).value = { formula: `SUM(C${firstStore}:C${lastStore})` };
+    rekap.getCell(`D${rowNo}`).value = { formula: `SUM(D${firstStore}:D${lastStore})` };
+    rekap.getCell(`E${rowNo}`).value = { formula: `SUM(E${firstStore}:E${lastStore})` };
+    rekap.getRow(rowNo).font = { bold: true };
+    ["C", "D", "E"].forEach((col) => {
+      rekap.getCell(`${col}${rowNo}`).numFmt = moneyFmt;
+    });
+    brandTotalRows.push(rowNo);
+    rowNo += 1;
+  });
+
+  rekap.getCell(`A${rowNo}`).value = "Grand Total";
+  const sumOf = (col) => brandTotalRows.map((n) => `${col}${n}`).join("+");
+  rekap.getCell(`C${rowNo}`).value = { formula: brandTotalRows.length ? sumOf("C") : "0" };
+  rekap.getCell(`D${rowNo}`).value = { formula: brandTotalRows.length ? sumOf("D") : "0" };
+  rekap.getCell(`E${rowNo}`).value = { formula: brandTotalRows.length ? sumOf("E") : "0" };
+  rekap.getRow(rowNo).font = { bold: true };
+  ["C", "D", "E"].forEach((col) => {
+    rekap.getCell(`${col}${rowNo}`).numFmt = moneyFmt;
+  });
+  rekap.columns = [{ width: 18 }, { width: 14 }, { width: 16 }, { width: 20 }, { width: 18 }];
+
+  return wb.xlsx.writeBuffer();
+};
+
 const COLUMNS = [
   { key: "NO", label: "No", width: 48 },
   { key: "BillCode", label: "BILLING CODE" },
   { key: "Tanggal_Transaksi", label: "DATE", date: true },
   { key: "ID_STORE", label: "STORE" },
+  { key: "BRAND", label: "BRAND" },
   { key: "PLU", label: "PLU" },
   { key: "ARTICLE", label: "ARTICLE" },
   { key: "DESKRIPSI", label: "DESC" },
@@ -94,21 +213,13 @@ const RegSalesKonsinyasiPage = () => {
   const [fromDate, setFromDate] = useState(monthStartYmd());
   const [toDate, setToDate] = useState(todayYmd());
   const [brandId, setBrandId] = useState("YORS");
-  const [storeId, setStoreId] = useState("ALL");
-  const [storeOpts, setStoreOpts] = useState([ALL_OPT]);
+  const [activeBrand, setActiveBrand] = useState("");
   const [rows, setRows] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportBrands, setExportBrands] = useState([ALL_OPT]);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    regionalLookupOptions("store").then((opts) => {
-      const list = (Array.isArray(opts) ? opts : []).filter(
-        (o) => o.value && String(o.value).toUpperCase() !== "ALL"
-      );
-      setStoreOpts([ALL_OPT, ...list]);
-    });
-  }, []);
 
   const load = useCallback(async () => {
     if (!brandId) {
@@ -128,7 +239,7 @@ const RegSalesKonsinyasiPage = () => {
         from_date: fromDate,
         to_date: toDate,
         id_brand: brandId,
-        id_store: storeId || "ALL",
+        id_store: "ALL",
       });
       if (!isSuccess(res)) {
         setError(res?.responseMessage || "Gagal memuat");
@@ -137,18 +248,22 @@ const RegSalesKonsinyasiPage = () => {
         return;
       }
       setRows(
-        extractRows(res).map((r, i) => ({
-          id: `${cellOf(r, "BillCode") || ""}-${cellOf(r, "PLU") || ""}-${i}`,
-          NO: i + 1,
-          BillCode: cellOf(r, "BillCode") ?? "",
-          Tanggal_Transaksi: cellOf(r, "Tanggal_Transaksi") ?? "",
-          ID_STORE: cellOf(r, "ID_STORE") ?? "",
-          PLU: cellOf(r, "PLU") ?? "",
-          ARTICLE: cellOf(r, "ARTICLE") ?? "",
-          DESKRIPSI: cellOf(r, "DESKRIPSI") ?? "",
-          Net: cellOf(r, "Net") ?? 0,
-        }))
+        extractRows(res)
+          .filter((r) => !HIDDEN_STORES.has(String(cellOf(r, "ID_STORE") || "").toUpperCase()))
+          .map((r, i) => ({
+            id: `${cellOf(r, "BillCode") || ""}-${cellOf(r, "PLU") || ""}-${i}`,
+            NO: i + 1,
+            BillCode: cellOf(r, "BillCode") ?? "",
+            Tanggal_Transaksi: cellOf(r, "Tanggal_Transaksi") ?? "",
+            ID_STORE: cellOf(r, "ID_STORE") ?? "",
+            BRAND: String(cellOf(r, "BRAND") || brandId || "").toUpperCase(),
+            PLU: cellOf(r, "PLU") ?? "",
+            ARTICLE: cellOf(r, "ARTICLE") ?? "",
+            DESKRIPSI: cellOf(r, "DESKRIPSI") ?? "",
+            Net: cellOf(r, "Net") ?? 0,
+          }))
       );
+      setExportBrands([ALL_OPT]);
       setLoaded(true);
     } catch (e) {
       setError(e?.message || "Gagal memuat");
@@ -157,13 +272,81 @@ const RegSalesKonsinyasiPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [brandId, fromDate, storeId, toDate]);
+  }, [brandId, fromDate, toDate]);
 
+  const kategoriOpts = useMemo(() => {
+    const brands = [...new Set(rows.map((r) => String(r.BRAND || "").toUpperCase()).filter(Boolean))].sort();
+    return [ALL_OPT, ...brands.map((b) => ({ value: b, label: b }))];
+  }, [rows]);
+
+  const onExportBrandChange = (selected) => {
+    const list = Array.isArray(selected) ? selected : [];
+    const pickedAll = list.some((o) => o.value === "ALL");
+    const hadAll = exportBrands.some((o) => o.value === "ALL");
+    if (!list.length || (pickedAll && !hadAll)) {
+      setExportBrands([ALL_OPT]);
+      return;
+    }
+    setExportBrands(list.filter((o) => o.value !== "ALL"));
+  };
+
+  const onExport = useCallback(async () => {
+    const picked = exportBrands.map((o) => o.value);
+    const useAll = !picked.length || picked.includes("ALL");
+    const source = useAll
+      ? rows
+      : rows.filter((r) => picked.includes(String(r.BRAND || "").toUpperCase()));
+    if (!source.length || exporting) {
+      if (!source.length) setError("Tidak ada data untuk kategori yang dipilih");
+      return;
+    }
+    setExporting(true);
+    setError("");
+    try {
+      const buffer = await buildKonsinyasiWorkbook(source);
+      const tag = useAll ? "ALL" : picked.join("-");
+      saveXlsxFile(buffer, `Sales_Konsinyasi_${tag}_${fromDate}_${toDate}.xlsx`);
+    } catch (e) {
+      setError(e?.message || "Gagal export");
+    } finally {
+      setExporting(false);
+    }
+  }, [exportBrands, exporting, fromDate, rows, toDate]);
+
+  const brandGroups = useMemo(() => {
+    const map = new Map();
+    rows.forEach((r) => {
+      const brand = String(r.BRAND || "").toUpperCase() || "LAIN";
+      if (!map.has(brand)) map.set(brand, []);
+      map.get(brand).push(r);
+    });
+    return [...map.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([brand, items]) => ({
+        brand,
+        count: items.length,
+        total: items.reduce((sum, r) => sum + Number(r.Net || 0), 0),
+        rows: items.map((r, i) => ({ ...r, NO: i + 1 })),
+      }));
+  }, [rows]);
+
+  useEffect(() => {
+    if (!brandGroups.length) {
+      setActiveBrand("");
+      return;
+    }
+    setActiveBrand((prev) => (brandGroups.some((g) => g.brand === prev) ? prev : brandGroups[0].brand));
+  }, [brandGroups]);
+
+  const showBrandTabs = brandId === "ALL" && brandGroups.length > 0;
+  const visibleRows = showBrandTabs
+    ? brandGroups.find((g) => g.brand === activeBrand)?.rows || []
+    : rows;
   const totalNet = useMemo(
-    () => rows.reduce((sum, r) => sum + Number(r.Net || 0), 0),
-    [rows]
+    () => visibleRows.reduce((sum, r) => sum + Number(r.Net || 0), 0),
+    [visibleRows]
   );
-  const scrollRevision = `${loading ? "loading" : "ready"}-${rows.length}-${error || "ok"}`;
+  const scrollRevision = `${loading ? "loading" : "ready"}-${visibleRows.length}-${activeBrand}-${error || "ok"}`;
 
   return (
     <AccessGuard moduleCode="REG_RPT_SALES_KONSINYASI">
@@ -178,7 +361,7 @@ const RegSalesKonsinyasiPage = () => {
                 </BlockTitle>
                 <BlockDes className="text-soft">
                   {!loaded
-                    ? "Pilih brand, store, dan tanggal lalu klik Cari"
+                    ? "Pilih brand dan tanggal lalu klik Cari"
                     : `You have total ${rows.length} sales konsinyasi`}
                 </BlockDes>
               </BlockHeadContent>
@@ -220,17 +403,6 @@ const RegSalesKonsinyasiPage = () => {
                           onChange={(o) => setBrandId(o?.value || "YORS")}
                         />
                       </li>
-                      <li className="hrd-filter-select">
-                        <RSelect
-                          className="hrd-filter-rselect"
-                          styles={filterSelectStyles}
-                          isSearchable
-                          placeholder="Store"
-                          options={storeOpts}
-                          value={storeOpts.find((o) => String(o.value) === String(storeId)) || ALL_OPT}
-                          onChange={(o) => setStoreId(o?.value || "ALL")}
-                        />
-                      </li>
                       <li>
                         <button
                           type="button"
@@ -242,6 +414,28 @@ const RegSalesKonsinyasiPage = () => {
                         >
                           <Icon pack="premium" name="pencarian" size={32} />
                         </button>
+                      </li>
+                      <li className="hrd-filter-select" style={{ minWidth: 220 }}>
+                        <RSelect
+                          className="hrd-filter-rselect"
+                          styles={filterSelectStyles}
+                          isMulti
+                          placeholder="Kategori export"
+                          options={kategoriOpts}
+                          value={exportBrands}
+                          onChange={onExportBrandChange}
+                        />
+                      </li>
+                      <li>
+                        <Button
+                          color="primary"
+                          size="sm"
+                          disabled={!rows.length || exporting || loading}
+                          onClick={onExport}
+                        >
+                          <Icon name="download" />
+                          <span>{exporting ? "Export..." : "Export Excel"}</span>
+                        </Button>
                       </li>
                     </ul>
                   </div>
@@ -261,6 +455,35 @@ const RegSalesKonsinyasiPage = () => {
             {loaded && rows.length > 0 ? (
               <div className="card rsa-card">
                 <div className="card-inner">
+                  {showBrandTabs ? (
+                    <>
+                      <div className="rsk-stats">
+                        {brandGroups.map((g) => (
+                          <div key={g.brand} className="rsk-stat">
+                            <span className="rsk-stat__top">
+                              <span className="rsk-stat__label">{g.brand}</span>
+                              <span className="rsk-stat__qty">{g.count} qty</span>
+                            </span>
+                            <span className="rsk-stat__num">{fmtNum(g.total)}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="rsk-pills" role="tablist">
+                        {brandGroups.map((g) => (
+                          <button
+                            key={g.brand}
+                            type="button"
+                            role="tab"
+                            aria-selected={activeBrand === g.brand}
+                            className={`rsk-pill${activeBrand === g.brand ? " is-active" : ""}`}
+                            onClick={() => setActiveBrand(g.brand)}
+                          >
+                            {g.brand}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ) : null}
                   <div className="rds-table-wrap mt-3">
                     <table ref={tableRef} className="rds-table">
                       <thead>
@@ -273,7 +496,7 @@ const RegSalesKonsinyasiPage = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {rows.map((r) => (
+                        {visibleRows.map((r) => (
                           <tr key={r.id}>
                             {COLUMNS.map((c) => (
                               <td
@@ -289,7 +512,7 @@ const RegSalesKonsinyasiPage = () => {
                       </tbody>
                       <tfoot>
                         <tr>
-                          <td colSpan={7} style={{ textAlign: "right", fontWeight: 700 }}>
+                          <td colSpan={8} style={{ textAlign: "right", fontWeight: 700 }}>
                             TOTAL
                           </td>
                           <td className="num" style={{ fontWeight: 700 }}>
@@ -300,7 +523,7 @@ const RegSalesKonsinyasiPage = () => {
                     </table>
                   </div>
                   <div className="rds-meta">
-                    <span>{rows.length} baris</span>
+                    <span>{visibleRows.length} qty</span>
                     <span>Total net {fmtNum(totalNet)}</span>
                   </div>
                   <RivStickyThead

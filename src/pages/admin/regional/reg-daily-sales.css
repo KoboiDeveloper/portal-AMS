@@ -163,3 +163,84 @@
   display: inline-flex;
   gap: 8px;
 }
+
+.rsk-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rsk-stat {
+  flex: 0 0 240px;
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e5e9f2;
+  border-radius: 4px;
+  color: #364a63;
+}
+
+.rsk-stat__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+
+.rsk-stat__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #526484;
+}
+
+.rsk-stat__qty {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #8094ae;
+  white-space: nowrap;
+}
+
+.rsk-stat__num {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.rsk-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 12px;
+  padding: 4px;
+  background: #f3f4f6;
+  border-radius: 10px;
+}
+
+.rsk-pill {
+  border: 0;
+  background: transparent;
+  color: #3c4658;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.rsk-pill:hover {
+  color: #1c2434;
+}
+
+.rsk-pill.is-active {
+  background: #fff;
+  color: #1c2434;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
