@@ -339,6 +339,8 @@ const RegSalesKonsinyasiPage = () => {
   }, [brandGroups]);
 
   const showBrandTabs = brandId === "ALL" && brandGroups.length > 0;
+  const grandQty = brandGroups.reduce((sum, g) => sum + g.count, 0);
+  const grandNet = brandGroups.reduce((sum, g) => sum + g.total, 0);
   const visibleRows = showBrandTabs
     ? brandGroups.find((g) => g.brand === activeBrand)?.rows || []
     : rows;
@@ -467,6 +469,13 @@ const RegSalesKonsinyasiPage = () => {
                             <span className="rsk-stat__num">{fmtNum(g.total)}</span>
                           </div>
                         ))}
+                        <div className="rsk-stat rsk-stat--total">
+                          <span className="rsk-stat__top">
+                            <span className="rsk-stat__label">Total Konsinyasi</span>
+                            <span className="rsk-stat__qty">{grandQty} qty</span>
+                          </span>
+                          <span className="rsk-stat__num">{fmtNum(grandNet)}</span>
+                        </div>
                       </div>
                       <div className="rsk-pills" role="tablist">
                         {brandGroups.map((g) => (

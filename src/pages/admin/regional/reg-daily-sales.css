@@ -212,6 +212,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+.rsk-stat--total {
+  flex-basis: 260px;
+  width: 260px;
+  background: #f5f6fa;
+  border-color: #dbdfea;
+}
+
+.rsk-stat--total .rsk-stat__label {
+  color: #364a63;
+}
+
 .rsk-pills {
   display: flex;
   flex-wrap: wrap;
