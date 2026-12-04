@@ -382,6 +382,220 @@ const parseMarginPct = (v) => {
 
 const isMarginKey = (k) => String(k || "").toUpperCase() === "MARGIN";
 
+const AR_LIST_CACHE_LIMIT = 4000000;
+const AR_LIST_MODES = new Set(["store", "total", "detail", "plu", "transaksi"]);
+
+const arListCacheKey = (dgsFull, dgsReturOnly) => {
+  if (dgsReturOnly) return "dgs.retur-list";
+  if (dgsFull) return "dgs.ar-list";
+  return "reg.ar-list";
+};
+
+const readArListCache = (key) => {
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeArListCache = (key, payload) => {
+  const slim = { ...payload, rows: undefined, totalsRow: undefined, refetch: true, loaded: false };
+  try {
+    const full = JSON.stringify(payload);
+    if (full.length > AR_LIST_CACHE_LIMIT) throw new Error("too big");
+    sessionStorage.setItem(key, full);
+  } catch {
+    try {
+      sessionStorage.setItem(key, JSON.stringify(slim));
+    } catch {
+      /* quota / private mode */
+    }
+  }
+};
+
+const clearArListCache = (key) => {
+  try {
+    sessionStorage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+};
+
+const asYmd = (value, fallback) =>
+  typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : fallback;
+
+const asText = (value, fallback = "") => (typeof value === "string" ? value : fallback);
+
+const ID_LIKE_KEYS = new Set([
+  "BRAND",
+  "STORE",
+  "MARKETPLACE",
+  "INVOICE",
+  "NAMA_MP",
+  "NO_INVOICE",
+  "PLU",
+  "ARTICLE",
+  "STATUS",
+]);
+
+const fieldText = (row, names) => {
+  for (const name of names) {
+    const value = String(cell(row, name) || "").trim().toUpperCase();
+    if (value) return value;
+  }
+  return "";
+};
+
+const excelColLetter = (index) => {
+  let n = index;
+  let letters = "";
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    letters = String.fromCharCode(65 + rem) + letters;
+    n = Math.floor((n - 1) / 26);
+  }
+  return letters;
+};
+
+const sheetFormula = (sheetName, columnNumber, rowNumber) => ({
+  formula: `'${sheetName}'!${excelColLetter(columnNumber)}${rowNumber}`,
+});
+
+const paintTitleRow = (row, color, cellCount) => {
+  for (let i = 1; i <= cellCount; i += 1) {
+    const cell = row.getCell(i);
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: color } };
+  }
+};
+
+const normColKey = (key) => String(key || "").toUpperCase().replace(/\s+/g, "_");
+
+/**
+ * Kolom yang sama (ID transaksi, marketplace, invoice, lalu yang lain) disejajarkan.
+ * Kolom yang hanya ada di header atau di detail ditaruh di samping kanan.
+ * Nilai tetap rumus ke sheet 1 dan sheet 2.
+ */
+const fillMasterDetailSheet = (wb, headerCols, headerRows, detailCols, detailRows) => {
+  const ws = wb.addWorksheet("HEADER DETAIL");
+  const norm = normColKey;
+  const headerPos = new Map(headerCols.map((col, index) => [norm(col.key), index]));
+  const detailPos = new Map(detailCols.map((col, index) => [norm(col.key), index]));
+  const shared = [];
+  ["ID_TR_SALES_HEADER", "MARKETPLACE", "INVOICE"].forEach((key) => {
+    if (headerPos.has(key) && detailPos.has(key)) shared.push(key);
+  });
+  headerCols.forEach((col) => {
+    const key = norm(col.key);
+    if (detailPos.has(key) && !shared.includes(key)) shared.push(key);
+  });
+  const sharedSet = new Set(shared);
+  const headerOnly = headerCols.filter((col) => !sharedSet.has(norm(col.key)));
+  const detailOnly = detailCols.filter((col) => !sharedSet.has(norm(col.key)));
+  const headerSpan = shared.length + headerOnly.length;
+  const detailStart = headerSpan + 1;
+  const labelOf = (key) => headerCols[headerPos.get(key)]?.label || detailCols[detailPos.get(key)]?.label || key;
+  const names = [
+    ...shared.map(labelOf),
+    ...headerOnly.map((col) => col.label),
+    ...detailOnly.map((col) => col.label),
+  ];
+
+  const group = ws.addRow([]);
+  if (headerSpan > 0) {
+    group.getCell(1).value = "Header";
+    if (headerSpan > 1) ws.mergeCells(1, 1, 1, headerSpan);
+    paintTitleRow(group, "FF2A3542", headerSpan);
+  }
+  if (detailOnly.length) {
+    group.getCell(detailStart).value = "Detail";
+    if (detailOnly.length > 1) ws.mergeCells(1, detailStart, 1, detailStart + detailOnly.length - 1);
+    for (let col = detailStart; col < detailStart + detailOnly.length; col += 1) {
+      const cell = group.getCell(col);
+      cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF526484" } };
+      cell.alignment = { horizontal: "center" };
+    }
+  }
+  group.getCell(1).alignment = { horizontal: "center" };
+
+  const title = ws.addRow(names);
+  paintTitleRow(title, "FF364A63", names.length);
+
+  ws.views = [{ state: "frozen", ySplit: 2, xSplit: 0, topLeftCell: "A3", activeCell: "A3" }];
+
+  const groups = new Map();
+  detailRows.forEach((row, index) => {
+    const key = fieldText(row, ["INVOICE", "NO_INVOICE"]);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(index);
+  });
+
+  const writeHeaderValues = (headerIndex) => {
+    const row = ws.addRow([]);
+    shared.forEach((key, index) => {
+      row.getCell(index + 1).value = sheetFormula("DETAIL REALISASI", headerPos.get(key) + 2, headerIndex + 2);
+    });
+    headerOnly.forEach((col, index) => {
+      row.getCell(shared.length + 1 + index).value = sheetFormula(
+        "DETAIL REALISASI",
+        headerPos.get(norm(col.key)) + 2,
+        headerIndex + 2
+      );
+    });
+  };
+
+  const writeDetailValues = (detailIndex) => {
+    const row = ws.addRow([]);
+    shared.forEach((key, index) => {
+      row.getCell(index + 1).value = sheetFormula("TRANSAKSI DETAIL", detailPos.get(key) + 2, detailIndex + 2);
+    });
+    detailOnly.forEach((col, index) => {
+      row.getCell(detailStart + index).value = sheetFormula(
+        "TRANSAKSI DETAIL",
+        detailPos.get(norm(col.key)) + 2,
+        detailIndex + 2
+      );
+    });
+  };
+
+  headerRows.forEach((header, headerIndex) => {
+    const key = fieldText(header, ["INVOICE", "NO_INVOICE"]);
+    const detailIndexes = key && groups.has(key) ? groups.get(key) : [];
+    if (key) groups.delete(key);
+    writeHeaderValues(headerIndex);
+    detailIndexes.forEach(writeDetailValues);
+  });
+
+};
+
+const isHiddenDetailKey = (key) => {
+  const up = String(key || "").toUpperCase().replace(/\s+/g, "_");
+  return up === "ACTION" || up === "COLOR" || up === "ICON_STATUS";
+};
+
+const sheetColumnsFromRows = (list) => {
+  if (!list.length) return [];
+  return Object.keys(list[0])
+    .filter((key) => !isHiddenDetailKey(key))
+    .map((key) => {
+    const sample = list.find((row) => cell(row, key) !== "");
+    const up = String(key).toUpperCase();
+    const num =
+      sample &&
+      isNumericLike(cell(sample, key)) &&
+      !ID_LIKE_KEYS.has(up) &&
+      !up.includes("TGL") &&
+      !up.includes("DATE") &&
+      !up.includes("TANGGAL");
+    return { key, label: String(key).replace(/_/g, " "), num: Boolean(num) };
+  });
+};
+
 /**
  * `dgs` = DigitalSales penuh (/dgs/ar-list): Confirm Sales, edit AR, upload.
  * `dgsReturOnly` = DigitalSalesRetur (/dgs/retur-list): per-store + retur item saja.
@@ -389,47 +603,97 @@ const isMarginKey = (k) => String(k || "").toUpperCase() === "MARGIN";
 const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
   const dgsFull = Boolean(dgs) && !dgsReturOnly;
   const dgsAny = dgsFull || dgsReturOnly;
+  const cacheKey = arListCacheKey(dgsFull, dgsReturOnly);
+  const bootRef = useRef(undefined);
+  if (bootRef.current === undefined) bootRef.current = readArListCache(cacheKey);
+  const boot =
+    bootRef.current && (bootRef.current.loaded || bootRef.current.refetch) ? bootRef.current : null;
   const [confirmId, setConfirmId] = useState("");
   const [arEditId, setArEditId] = useState("");
-  const [mode, setMode] = useState("store"); // store | total | detail | plu | transaksi
-  const [storeId, setStoreId] = useState("02E");
-  const [fromDate, setFromDate] = useState(monthStartYmd());
-  const [toDate, setToDate] = useState(todayYmd());
-  const [marketplace, setMarketplace] = useState("ALL");
-  const [status, setStatus] = useState("ALL");
-  const [invoice, setInvoice] = useState("");
+  const [mode, setMode] = useState(AR_LIST_MODES.has(boot?.mode) ? boot.mode : "store");
+  const [storeId, setStoreId] = useState(asText(boot?.storeId, "02E") || "02E");
+  const [fromDate, setFromDate] = useState(asYmd(boot?.fromDate, monthStartYmd()));
+  const [toDate, setToDate] = useState(asYmd(boot?.toDate, todayYmd()));
+  const [marketplace, setMarketplace] = useState(asText(boot?.marketplace, "ALL") || "ALL");
+  const [status, setStatus] = useState(asText(boot?.status, "ALL") || "ALL");
+  const [invoice, setInvoice] = useState(asText(boot?.invoice, ""));
   /** Filter lokal di atas list yang sudah ter-load (bukan param API). */
-  const [listQuery, setListQuery] = useState("");
-  const [hideRetur, setHideRetur] = useState(!dgsReturOnly);
+  const [listQuery, setListQuery] = useState(asText(boot?.listQuery, ""));
+  const [hideRetur, setHideRetur] = useState(
+    typeof boot?.hideRetur === "boolean" ? boot.hideRetur : !dgsReturOnly
+  );
   const [returView, setReturView] = useState(dgsReturOnly ? "cards" : "table"); // table | cards
-  const [reportStore, setReportStore] = useState("ALL");
-  const [tipe, setTipe] = useState("tgl_sampai");
-  const [rows, setRows] = useState([]);
+  const [reportStore, setReportStore] = useState(asText(boot?.reportStore, "ALL") || "ALL");
+  const [tipe, setTipe] = useState(asText(boot?.tipe, "tgl_sampai") || "tgl_sampai");
+  const [rows, setRows] = useState(Array.isArray(boot?.rows) ? boot.rows : []);
   /** TOTAL row dari API detail realisasi (MARGIN %, HPP, dll) — dipakai footer. */
-  const [totalsRow, setTotalsRow] = useState(null);
+  const [totalsRow, setTotalsRow] = useState(
+    boot?.totalsRow && typeof boot.totalsRow === "object" ? boot.totalsRow : null
+  );
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
-  const [loaded, setLoaded] = useState(false);
-  const [sortConfig, setSortConfig] = useState({ key: "", direction: "asc" });
+  const [loaded, setLoaded] = useState(Boolean(boot?.loaded && Array.isArray(boot?.rows)));
+  const [sortConfig, setSortConfig] = useState(
+    boot?.sortConfig && typeof boot.sortConfig === "object"
+      ? {
+          key: asText(boot.sortConfig.key, ""),
+          direction: boot.sortConfig.direction === "desc" ? "desc" : "asc",
+        }
+      : { key: "", direction: "asc" }
+  );
   const [modalOpen, setModalOpen] = useState(false);
   const [modalKind, setModalKind] = useState(""); // ar | sales
   const [modalRow, setModalRow] = useState(null);
   const [modalDetail, setModalDetail] = useState(null);
   const [modalLoading, setModalLoading] = useState(false);
   const [modalError, setModalError] = useState("");
-  const [presetId, setPresetId] = useState("month");
+  const [presetId, setPresetId] = useState(asText(boot?.presetId, "month"));
   const [wide, setWide] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(Number(boot?.page) > 0 ? Number(boot.page) : 1);
   const wrapRef = useRef(null);
   const tableRef = useRef(null);
   const loadedRef = useRef(false);
   const rowsLenRef = useRef(0);
   const lastQuickFetchRef = useRef("");
-  const lastLoadOptsRef = useRef({ ignoreInvoice: true });
+  const lastLoadOptsRef = useRef(boot?.loadOpts || { ignoreInvoice: true });
+  const appliedQueryRef = useRef(
+    boot?.appliedQuery && typeof boot.appliedQuery === "object"
+      ? boot.appliedQuery
+      : boot?.loaded
+        ? {
+            fromDate: asYmd(boot.fromDate, monthStartYmd()),
+            toDate: asYmd(boot.toDate, todayYmd()),
+            marketplace: asText(boot.marketplace, "ALL") || "ALL",
+            idStore: asText(boot.mode === "store" ? boot.storeId : boot.reportStore, "ALL") || "ALL",
+          }
+        : null
+  );
+  const modeRef = useRef(mode);
+  const tabSnapshotsRef = useRef(null);
+  if (tabSnapshotsRef.current === null) {
+    const tabs = boot?.tabs && typeof boot.tabs === "object" ? { ...boot.tabs } : {};
+    if (boot?.loaded && boot.mode && !tabs[boot.mode]) {
+      tabs[boot.mode] = {
+        rows: Array.isArray(boot.rows) ? boot.rows : [],
+        totalsRow: boot.totalsRow || null,
+        loaded: true,
+        sortConfig: boot.sortConfig || { key: "", direction: "asc" },
+        page: Number(boot.page) > 0 ? Number(boot.page) : 1,
+        listQuery: asText(boot.listQuery, ""),
+      };
+    }
+    tabSnapshotsRef.current = tabs;
+  }
   const quickTimerRef = useRef(null);
+  const pendingRefetchRef = useRef(Boolean(boot?.refetch && !Array.isArray(boot?.rows)));
+  const skipQuickRef = useRef(
+    pendingRefetchRef.current || Boolean(boot?.loaded && Array.isArray(boot?.rows))
+  );
 
   loadedRef.current = loaded;
   rowsLenRef.current = rows.length;
+  modeRef.current = mode;
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -462,9 +726,38 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
     setPage(1);
   };
 
-  const selectReport = (id) => {
+  const showTab = (id) => {
+    if (id === mode) return;
+    tabSnapshotsRef.current[mode] = {
+      rows,
+      totalsRow,
+      loaded,
+      sortConfig,
+      page,
+      listQuery,
+    };
     if (mode === "store" && storeId) setReportStore(storeId);
+    if (id === "store" && reportStore && reportStore !== "ALL") setStoreId(reportStore);
     setMode(id);
+    const saved = tabSnapshotsRef.current[id];
+    if (saved?.loaded) {
+      setRows(Array.isArray(saved.rows) ? saved.rows : []);
+      setTotalsRow(saved.totalsRow || null);
+      setLoaded(true);
+      setSortConfig(
+        saved.sortConfig && typeof saved.sortConfig === "object"
+          ? {
+              key: asText(saved.sortConfig.key, ""),
+              direction: saved.sortConfig.direction === "desc" ? "desc" : "asc",
+            }
+          : { key: "", direction: "asc" }
+      );
+      setPage(Number(saved.page) > 0 ? Number(saved.page) : 1);
+      setListQuery(asText(saved.listQuery, ""));
+      setError("");
+      setLoading(false);
+      return;
+    }
     clearResult();
   };
 
@@ -481,7 +774,6 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
     } else if (marketplace === "TIKTOK") {
       setMarketplace("ALL");
     }
-    clearResult();
   };
 
   const applyPreset = (id) => {
@@ -500,10 +792,11 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
       setFromDate(yearStartYmd());
       setToDate(today);
     }
-    clearResult();
   };
 
   const resetFilters = () => {
+    clearArListCache(cacheKey);
+    tabSnapshotsRef.current = {};
     setMode("store");
     setStoreId("02E");
     setReportStore("ALL");
@@ -511,7 +804,9 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
     setStatus("ALL");
     setInvoice("");
     setTipe("tgl_sampai");
-    applyPreset("month");
+    setPresetId("month");
+    setFromDate(monthStartYmd());
+    setToDate(todayYmd());
     clearResult();
   };
 
@@ -543,6 +838,7 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
         invParam = String(invoice || "").trim() || "-";
       }
 
+      const requestedMode = mode;
       setLoading(true);
       setError("");
       if (!keepView) setListQuery("");
@@ -586,6 +882,7 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
           });
         }
         if (!isSuccess(res)) {
+          if (modeRef.current !== requestedMode) return;
           setError(res?.responseMessage || "Gagal memuat data");
           setRows([]);
           setTotalsRow(null);
@@ -599,6 +896,15 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
           if (summary) totals = summary;
           list = list.filter((r) => !isSummaryRow(r));
         }
+        tabSnapshotsRef.current[requestedMode] = {
+          rows: list,
+          totalsRow: totals,
+          loaded: true,
+          sortConfig: keepView ? sortConfig : { key: "", direction: "asc" },
+          page: keepView ? page : 1,
+          listQuery: keepView ? listQuery : "",
+        };
+        if (modeRef.current !== requestedMode) return;
         setTotalsRow(totals);
         setRows(list);
         setLoaded(true);
@@ -611,12 +917,19 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
           ignoreInvoice: Boolean(opts.ignoreInvoice),
           relaxFilters: relax,
         };
+        appliedQueryRef.current = {
+          fromDate: from,
+          toDate: to,
+          marketplace: base.marketplace,
+          idStore: isStoreMode ? storeId : reportStore || "ALL",
+        };
         if (relax && invParam && invParam !== "-") {
           lastQuickFetchRef.current = invParam;
         } else if (opts.ignoreInvoice) {
           lastQuickFetchRef.current = "";
         }
       } catch (e) {
+        if (modeRef.current !== requestedMode) return;
         setError(e?.message || "Gagal memuat data");
         setRows([]);
         setTotalsRow(null);
@@ -635,6 +948,10 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
       isTikTokChannel,
       status,
       invoice,
+      mode,
+      sortConfig,
+      page,
+      listQuery,
       mode,
       reportStore,
       tipe,
@@ -695,11 +1012,76 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
   );
 
   useEffect(() => {
+    if (skipQuickRef.current) {
+      skipQuickRef.current = false;
+      return undefined;
+    }
     runQuickSearch(invoice);
     return () => {
       if (quickTimerRef.current) window.clearTimeout(quickTimerRef.current);
     };
   }, [invoice, runQuickSearch]);
+
+  useEffect(() => {
+    if (!pendingRefetchRef.current) return;
+    pendingRefetchRef.current = false;
+    const opts = bootRef.current?.loadOpts || { ignoreInvoice: true };
+    loadData({ ...opts, keepView: true });
+  }, [loadData]);
+
+  useEffect(() => {
+    tabSnapshotsRef.current[mode] = {
+      rows,
+      totalsRow,
+      loaded,
+      sortConfig,
+      page,
+      listQuery,
+    };
+    const anyLoaded = Object.values(tabSnapshotsRef.current).some((tab) => tab?.loaded);
+    if (!loaded && !anyLoaded) return;
+    writeArListCache(cacheKey, {
+      mode,
+      storeId,
+      reportStore,
+      fromDate,
+      toDate,
+      marketplace,
+      status,
+      tipe,
+      invoice,
+      presetId,
+      page,
+      sortConfig,
+      listQuery,
+      hideRetur,
+      rows,
+      totalsRow,
+      loaded,
+      loadOpts: lastLoadOptsRef.current || { ignoreInvoice: true },
+      appliedQuery: appliedQueryRef.current,
+      tabs: tabSnapshotsRef.current,
+    });
+  }, [
+    cacheKey,
+    loaded,
+    mode,
+    storeId,
+    reportStore,
+    fromDate,
+    toDate,
+    marketplace,
+    status,
+    tipe,
+    invoice,
+    presetId,
+    page,
+    sortConfig,
+    listQuery,
+    hideRetur,
+    rows,
+    totalsRow,
+  ]);
 
   const columns = useMemo(() => {
     if (isStoreMode) {
@@ -740,7 +1122,7 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
         num: k !== brandKey && rows.some((r) => isNumericLike(cell(r, k))),
       }));
     }
-    return keys.map((k) => {
+    return keys.filter((k) => !isHiddenDetailKey(k)).map((k) => {
       if (isMarginKey(k)) {
         return { key: k, label: "Margin", percent: true };
       }
@@ -794,7 +1176,12 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
     if (page > pages) setPage(pages);
   }, [sortedRows.length, page]);
 
+  const hideReturReadyRef = useRef(false);
   useEffect(() => {
+    if (!hideReturReadyRef.current) {
+      hideReturReadyRef.current = true;
+      return;
+    }
     setPage(1);
   }, [hideRetur]);
 
@@ -869,30 +1256,78 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
   }, [loaded, isStoreMode, sortedRows.length, rows.length, hideRetur, storeId, fromDate, toDate, mode, page]);
 
   const exportExcel = useCallback(async () => {
-    if (!sortedRows.length || !columns.length) return;
-    const wb = new ExcelJS.Workbook();
-    const sheetName = isStoreMode ? storeId : mode.toUpperCase();
-    const ws = wb.addWorksheet(sheetName.slice(0, 31));
-    ws.addRow(["No.", ...columns.map((c) => c.label)]);
-    sortedRows.forEach((r, idx) => {
-      ws.addRow([
-        idx + 1,
-        ...columns.map((c) => {
-          if (c.realisasi) return realisasiInfo(r).text;
-          const v = cell(r, c.key, c.alts || []);
-          if (c.num) return Number(v) || 0;
-          if (String(c.key).toUpperCase().includes("TGL") || String(c.key).toUpperCase().includes("DATE")) {
-            return fmtDate(v);
-          }
-          return v;
-        }),
-      ]);
-    });
-    ws.getRow(1).font = { bold: true };
-    const buffer = await wb.xlsx.writeBuffer();
-    const tag = isStoreMode ? storeId : mode;
-    saveXlsxFile(buffer, `AR_List_${tag}_${fromDate}_${toDate}.xlsx`);
-  }, [sortedRows, columns, isStoreMode, storeId, mode, fromDate, toDate]);
+    if (!sortedRows.length || !columns.length || exporting) return;
+    const excelCell = (row, col) => {
+      if (col.realisasi) return realisasiInfo(row).text;
+      const v = cell(row, col.key, col.alts || []);
+      if (col.num) {
+        if (v === "" || v == null) return "";
+        return Number(v) || 0;
+      }
+      const up = String(col.key).toUpperCase();
+      if (up.includes("TGL") || up.includes("DATE") || up.includes("TANGGAL")) return fmtDate(v);
+      return v ?? "";
+    };
+    const fillSheet = (wb, name, cols, data) => {
+      const ws = wb.addWorksheet(String(name).slice(0, 31));
+      ws.addRow(["No.", ...cols.map((c) => c.label)]);
+      data.forEach((row, idx) => {
+        ws.addRow([idx + 1, ...cols.map((col) => excelCell(row, col))]);
+      });
+      ws.getRow(1).font = { bold: true };
+    };
+
+    setExporting(true);
+    setError("");
+    try {
+      const wb = new ExcelJS.Workbook();
+      if (mode === "detail") {
+        fillSheet(wb, "DETAIL REALISASI", columns, sortedRows);
+        const applied = appliedQueryRef.current || {
+          fromDate,
+          toDate,
+          marketplace: isTikTokChannel ? "TIKTOK" : marketplace?.trim() || "ALL",
+          idStore: reportStore || "ALL",
+        };
+        const res = await getRegMpArListTransaksiDetail({
+          from_date: applied.fromDate,
+          to_date: applied.toDate,
+          marketplace: applied.marketplace || "ALL",
+          id_store: applied.idStore || "ALL",
+        });
+        if (!isSuccess(res)) {
+          setError(res?.responseMessage || "Gagal memuat transaksi detail untuk Excel");
+          return;
+        }
+        const detailRows = extractRows(res).filter((row) => !isSummaryRow(row));
+        const detailCols = sheetColumnsFromRows(detailRows);
+        fillSheet(wb, "TRANSAKSI DETAIL", detailCols, detailRows);
+        fillMasterDetailSheet(wb, columns, sortedRows, detailCols, detailRows);
+      } else {
+        const sheetName = isStoreMode ? storeId : mode.toUpperCase();
+        fillSheet(wb, sheetName, columns, sortedRows);
+      }
+      const buffer = await wb.xlsx.writeBuffer();
+      const tag = isStoreMode ? storeId : mode;
+      saveXlsxFile(buffer, `AR_List_${tag}_${fromDate}_${toDate}.xlsx`);
+    } catch (e) {
+      setError(e?.message || "Gagal export Excel");
+    } finally {
+      setExporting(false);
+    }
+  }, [
+    sortedRows,
+    columns,
+    exporting,
+    isStoreMode,
+    storeId,
+    mode,
+    fromDate,
+    toDate,
+    isTikTokChannel,
+    marketplace,
+    reportStore,
+  ]);
 
   const renderCell = (row, col) => {
     if (col.realisasi) {
@@ -1101,11 +1536,7 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
                 <button
                   type="button"
                   className={`reg-ar-chip ${isStoreMode ? "is-active" : ""}`}
-                  onClick={() => {
-                    setMode("store");
-                    if (reportStore && reportStore !== "ALL") setStoreId(reportStore);
-                    clearResult();
-                  }}
+                  onClick={() => showTab("store")}
                 >
                   Per Store
                 </button>
@@ -1114,7 +1545,7 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
                     key={m.id}
                     type="button"
                     className={`reg-ar-chip ${mode === m.id ? "is-active" : ""}`}
-                    onClick={() => selectReport(m.id)}
+                    onClick={() => showTab(m.id)}
                   >
                     {m.label}
                   </button>
@@ -1155,7 +1586,6 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
                       value={MP_OPTS.find((o) => o.value === marketplaceValue) || MP_OPTS[0]}
                       onChange={(o) => {
                         setMarketplace(o?.value || "ALL");
-                        clearResult();
                       }}
                       isSearchable
                     />
@@ -1171,7 +1601,6 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
                       setFromDate(f || "");
                       setToDate(t || "");
                       setPresetId("");
-                      clearResult();
                     }}
                   />
                 </div>
@@ -1183,7 +1612,6 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
                     value={STATUS_OPTS.find((o) => o.value === status) || STATUS_OPTS[0]}
                     onChange={(o) => {
                       setStatus(o?.value || "ALL");
-                      clearResult();
                     }}
                     isDisabled={!isStoreMode && mode === "total"}
                   />
@@ -1238,11 +1666,11 @@ const RegMpArListPage = ({ dgs = false, dgsReturOnly = false }) => {
                   <button
                     type="button"
                     className="reg-ar-btn reg-ar-btn--ghost"
-                    disabled={!sortedRows.length}
+                    disabled={!sortedRows.length || exporting}
                     onClick={exportExcel}
                   >
                     <Icon name="download" />
-                    Export Excel
+                    {exporting ? "Menyiapkan…" : "Export Excel"}
                   </button>
                   <button
                     type="button"
