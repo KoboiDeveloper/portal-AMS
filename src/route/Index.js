@@ -353,6 +353,7 @@ import {
   MarcommReportGiftPage,
   MarcommReportRedemptionPage,
   MarcommReportBirthdayVoucherPage,
+  MarcommReportVoucherNewMemberPage,
   MarcommMasterPointRegisterPage,
   MarcommMasterStoreLocationPage,
   MarcommMasterFaqPage,
@@ -759,6 +760,7 @@ const Router = () => {
             <Route path="marcomm/report/gift" element={<MarcommReportGiftPage />} />
             <Route path="marcomm/report/redemption" element={<MarcommReportRedemptionPage />} />
             <Route path="marcomm/report/birthday-voucher" element={<MarcommReportBirthdayVoucherPage />} />
+            <Route path="marcomm/report/voucher-new-member" element={<MarcommReportVoucherNewMemberPage />} />
             <Route path="marcomm/master/point-register" element={<MarcommMasterPointRegisterPage />} />
             <Route path="marcomm/master/store-location" element={<MarcommMasterStoreLocationPage />} />
             <Route path="marcomm/master/faq" element={<MarcommMasterFaqPage />} />

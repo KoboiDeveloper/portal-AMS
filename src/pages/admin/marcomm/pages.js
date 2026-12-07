@@ -48,6 +48,7 @@ export const MarcommVoucherUsedPage = wrap("marcommVoucherUsed");
 export { default as MarcommReportGiftPage } from "./MarcommGiftReportPage";
 export const MarcommReportRedemptionPage = wrap("marcommReportRedemption");
 export const MarcommReportBirthdayVoucherPage = wrap("marcommReportBirthdayVoucher");
+export const MarcommReportVoucherNewMemberPage = wrap("marcommReportVoucherNewMember");
 
 export const MarcommMasterPointRegisterPage = wrap("marMasterPointRegister");
 export const MarcommMasterStoreLocationPage = wrap("marMasterStoreLocation");

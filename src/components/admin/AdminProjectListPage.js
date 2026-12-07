@@ -281,7 +281,9 @@ const AdminProjectListPage = ({ config }) => {
       const val = extraFilters[f.name];
       if (val === undefined || val === null || val === "") return;
       // Legacy REGIONAL dropdowns use "ALL" / "0" as no-filter sentinels
-      if (val === "ALL" || val === "all" || (f.type === "select" && val === "0")) return;
+      if (val === "ALL" || val === "all") return;
+      // Legacy REGIONAL dropdowns use "0" as a no-filter sentinel. Opt in to send a real 0.
+      if (f.type === "select" && val === "0" && !f.allowZero) return;
       params[f.name] = val;
     });
     return params;
@@ -805,7 +807,9 @@ const AdminProjectListPage = ({ config }) => {
   };
 
   const buildExportColumns = (sampleRow) => {
-    if (Array.isArray(exportCfg?.columns) && exportCfg.columns.length) return exportCfg.columns;
+    const visible = (cols) =>
+      cols.filter((c) => typeof c?.showWhen !== "function" || c.showWhen(extraFilters));
+    if (Array.isArray(exportCfg?.columns) && exportCfg.columns.length) return visible(exportCfg.columns);
     const cols = Array.isArray(config.projectListColumns) ? config.projectListColumns : config.columns || [];
     const out = [];
     cols.forEach((c) => {
@@ -1078,7 +1082,9 @@ const AdminProjectListPage = ({ config }) => {
             <ErrorState message={error} onRetry={loadData} />
           ) : (
             <ProjectListTable
-              columns={config.projectListColumns || config.columns || []}
+              columns={(config.projectListColumns || config.columns || []).filter(
+                (c) => typeof c?.showWhen !== "function" || c.showWhen(extraFilters)
+              )}
               rows={visibleRows}
               idField={config.idField}
               rowKey={config.rowKey || ((row, idx) => row[config.idField] || idx)}

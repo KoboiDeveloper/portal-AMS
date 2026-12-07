@@ -210,6 +210,10 @@ export const marcommReportRedemption = cfg({
     col("nohp", "No. HP", "md"),
     col("email", "Email", "lg"),
     col("total_point", "Point", "sm", { align: "right" }),
+    col("nilai_potongan", "Nilai Potongan", "sm", {
+      align: "right",
+      showWhen: (filters) => String(filters?.kategori || "").toLowerCase() === "cashback",
+    }),
     col("tanggal_pakai", "Tanggal Pakai", "md"),
     col("store_pakai", "Store Pakai", "lg"),
   ],
@@ -231,6 +235,13 @@ export const marcommReportRedemption = cfg({
       { key: "nohp", label: "No.Hp", width: 14 },
       { key: "email", label: "email", width: 24 },
       { key: "total_point", label: "Point", width: 12, align: "right" },
+      {
+        key: "nilai_potongan",
+        label: "Nilai Potongan",
+        width: 16,
+        align: "right",
+        showWhen: (filters) => String(filters?.kategori || "").toLowerCase() === "cashback",
+      },
       { key: "tanggal_pakai", label: "Tanggal Pakai", width: 14 },
       { key: "store_pakai", label: "Store Pakai", width: 18 },
     ],
@@ -274,6 +285,63 @@ export const marcommReportBirthdayVoucher = cfg({
       { key: "nilai_voucher", label: "Nominal", width: 12, align: "right" },
       { key: "tanggal_pakai", label: "Tanggal Pakai", width: 14 },
       { key: "store_pakai", label: "Store Pakai", width: 18 },
+    ],
+  },
+});
+
+/** Voucher member baru: DT_MEMBER_VOUCHER promocode BNS_10, kategori VCR, potongan persentase. */
+export const marcommReportVoucherNewMember = cfg({
+  title: "Voucher New Member",
+  moduleCode: "MAR_RPT_NEWMBR",
+  path: "report/voucher-new-member",
+  description: "Voucher BNS_10. Filter tanggal member, status pemakaian, atau nama.",
+  requireFilters: ["from_date", "to_date"],
+  pageSize: 100,
+  stickyHeader: true,
+  initialExtraFilters: { ...defaultFullMonthRange, status: "" },
+  columns: [
+    titleColumn("nama", "id_member", "Member"),
+    col("tgl_member", "Tgl Member", "md"),
+    col("voucher", "Voucher", "sm", { align: "right" }),
+    col("expired", "Expired", "md"),
+    {
+      key: "status_penggunaan",
+      label: "Status",
+      size: "md",
+      render: (row) => {
+        const raw = String(row?.status_penggunaan ?? "").trim() || "-";
+        const used = raw === "Terpakai";
+        return <span className={used ? "text-success" : "text-soft"}>{raw}</span>;
+      },
+    },
+    col("store_id_penggunaan", "Store Pakai", "sm"),
+    col("tanggal_penggunaan", "Tgl Pakai", "md"),
+  ],
+  filterDefs: [
+    fd("from_date", "Tgl Member", "date", { defaultValue: firstOfMonth() }),
+    fd("to_date", "s/d", "date", { defaultValue: lastOfMonth() }),
+    fd("status", "Status", "select", {
+      allowZero: true,
+      options: [
+        { value: "", label: "Semua" },
+        { value: "0", label: "Belum terpakai" },
+        { value: "1", label: "Terpakai" },
+      ],
+    }),
+    fd("keywords", "Member", "text"),
+  ],
+  exportExcel: {
+    fileName: "Voucher_New_Member.xlsx",
+    sheetName: "Member",
+    columns: [
+      { key: "id_member", label: "Id Member", width: 16 },
+      { key: "nama", label: "Nama", width: 28 },
+      { key: "tgl_member", label: "Tgl Member", width: 14 },
+      { key: "voucher", label: "Voucher", width: 12 },
+      { key: "expired", label: "Expired", width: 14 },
+      { key: "status_penggunaan", label: "Status", width: 18 },
+      { key: "store_id_penggunaan", label: "Store Pakai", width: 14 },
+      { key: "tanggal_penggunaan", label: "Tgl Pakai", width: 14 },
     ],
   },
 });
