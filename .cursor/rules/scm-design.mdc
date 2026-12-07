@@ -1,0 +1,38 @@
+---
+description: Aturan desain UI SCM — header Dashlite, menu di atas, warna portal AMS
+alwaysApply: true
+---
+
+# Desain UI SCM
+
+Berlaku hanya saat membuat atau mengubah UI SCM di `AMS_PORTAL_UI/src/pages/admin/scm`. Jangan ubah shell DGS, Regional, atau HRD.
+
+SCM mengikuti header bawaan Dashlite ([Investment Dashboard](https://dashlite.net/demo6/invest/)): `nk-header` portal tetap, menu horizontal di header, tanpa sidebar.
+
+## Chrome
+
+- Header tetap `AdminHeader` (`nk-header is-regular`, logo, user). Di path `/admin/scm` menu atas diganti `SCM_TOP_MENU` dari `shell/scmMenu.js`, dirender `AdminTopMenu`.
+- Tidak ada sidebar kiri. Jangan kembalikan `ScmAppLayout`.
+- Di bawah 992px menu yang sama jadi menu mobile header.
+- Daftar menu ada di `shell/scmMenu.js`, dari menu legacy yang masih aktif. Jangan masukkan User Management. Jangan hidupkan item yang di-comment di legacy. Jangan tampilkan lagi menu yang sudah disembunyikan: Class Departement, Class Barang GA, Departement, Detail Komp Hpp, Jenis Cabang, Komponen Hpp, Line Cabang, PLU Barang GA, Satuan, Satuan GA, Hpp Estimasi Article, Status, Source PBO, Sub Treatment, Type Depect.
+- Halaman dibungkus `Content`, lalu `Footer` dari shell.
+- Tabel pakai `DataTable` (`nk-tb-list`) di dalam kartu, bukan `<table>` polos.
+
+## Susunan halaman
+
+1. `Head`
+2. `Content`
+3. `BlockHead size="sm"` + `BlockBetween`: judul dan deskripsi di kiri, aksi di kanan.
+4. `Block` + kartu `card-bordered`.
+5. Form pakai `form-label`, `form-control`, `custom-control` / `custom-switch`, `Row` `g-4`, dan `span.invalid` untuk error. Aksi simpan di bawah form.
+6. Daftar pakai `DataTable` + `DataTableBody compact`, toolbar rapat, kolom proporsional (foto/kode/status sempit, nama fleksibel). Thumbnail kecil; tanpa foto cukup ikon, jangan teks “No picture” di sel. Pagination footer ringkas.
+
+## Warna
+
+Pakai class portal: `btn-primary`, `text-primary`, `text-soft`, `text-success`, `text-warning`, `text-danger`.
+
+Token: aksen `#6576ff`, judul `#364a63`, teks `#526484`, muted `#8094ae`, garis `#e5e9f2`, latar `#f5f6fa`, kartu putih.
+
+## Attachment / upload
+
+Upload baru SCM → **Dropbox** (lewat API), bukan path lokal. Preview pakai temporary link / URL dari API. File legacy tetap bisa ditampilkan. Detail: `ams_spmc/docs/remake/11-storage-dropbox.md`; pola portal: `files.service.js` + endpoint Go `/files/*`.

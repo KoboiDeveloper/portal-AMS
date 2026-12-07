@@ -1,0 +1,231 @@
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Col, Row } from "reactstrap";
+import Head from "../../../../../layout/head/Head";
+import Content from "../../../../../layout/content/Content";
+import {
+  Block,
+  BlockBetween,
+  BlockDes,
+  BlockHead,
+  BlockHeadContent,
+  BlockTitle,
+  Button,
+  DataTable,
+  DataTableBody,
+  DataTableHead,
+  DataTableItem,
+  DataTableRow,
+  Icon,
+} from "../../../../../components/Component";
+import { appPath } from "../../../../../lib/paths";
+import { deleteScmPermission, listScmPermissions } from "../../../../../services/scm/scm.service";
+import "../../master/scm-master-list.css";
+
+const ScmPermissionListPage = () => {
+  const [query, setQuery] = useState("");
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [rows, setRows] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState(null);
+  const perPage = 25;
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQ(query.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    listScmPermissions({ q: q || undefined, page, perPage })
+      .then((body) => {
+        if (!active) return;
+        setRows(Array.isArray(body?.data) ? body.data : []);
+        setTotal(Number(body?.total) || 0);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setRows([]);
+        setTotal(0);
+        setError(err?.message || "Daftar permission gagal dimuat.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [q, page]);
+
+  const pages = Math.max(1, Math.ceil(total / perPage));
+  const from = total === 0 ? 0 : (page - 1) * perPage + 1;
+  const to = Math.min(total, page * perPage);
+
+  const onDelete = async (row) => {
+    if (!window.confirm(`Hapus permission "${row.title}"?`)) return;
+    setBusyId(row.id);
+    setError("");
+    try {
+      await deleteScmPermission(row.id);
+      setRows((prev) => prev.filter((item) => item.id !== row.id));
+      setTotal((prev) => Math.max(0, prev - 1));
+    } catch (err) {
+      setError(err?.message || err?.errors?.permission?.[0] || "Permission gagal dihapus.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <>
+      <Head title="Permissions" />
+      <Content>
+        <BlockHead size="sm" className="mb-3">
+          <BlockBetween>
+            <BlockHeadContent>
+              <BlockTitle page tag="h3">
+                Permissions
+              </BlockTitle>
+              <BlockDes className="text-soft">
+                <p className="mb-0">Kelola permission SCM untuk role dan akses menu.</p>
+              </BlockDes>
+            </BlockHeadContent>
+            <BlockHeadContent>
+              <Link className="btn btn-primary" to={appPath("/admin/scm/user-management/permissions/new")}>
+                <Icon name="plus" />
+                <span>Tambah</span>
+              </Link>
+            </BlockHeadContent>
+          </BlockBetween>
+        </BlockHead>
+
+        <Block>
+          <DataTable className="scm-master-list">
+            <div className="card-inner position-relative card-tools-toggle">
+              <Row className="g-2 align-items-end">
+                <Col xs="12" sm="8" md="6" xl="4">
+                  <label className="form-label">Cari</label>
+                  <div className="form-control-wrap">
+                    <div className="form-icon form-icon-left">
+                      <Icon name="search" />
+                    </div>
+                    <input
+                      className="form-control form-control-sm"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Title permission"
+                    />
+                  </div>
+                </Col>
+                <Col xs="6" sm="3" md="2">
+                  <Button
+                    color="light"
+                    outline
+                    size="sm"
+                    className="btn-block"
+                    onClick={() => {
+                      setQuery("");
+                      setPage(1);
+                    }}
+                  >
+                    Reset
+                  </Button>
+                </Col>
+              </Row>
+              <div className="d-flex justify-content-end mt-2">
+                <span className="scm-master-count text-soft">{loading ? "Memuat..." : `${from}–${to} dari ${total}`}</span>
+              </div>
+            </div>
+
+            {error ? (
+              <div className="card-inner py-2">
+                <div className="alert alert-danger mb-0 py-2">{error}</div>
+              </div>
+            ) : null}
+
+            <div className="table-responsive">
+              <DataTableBody compact>
+                <DataTableHead>
+                  <DataTableRow className="scm-col-main">
+                    <span className="sub-text">ID</span>
+                  </DataTableRow>
+                  <DataTableRow className="scm-col-nama">
+                    <span className="sub-text">Title</span>
+                  </DataTableRow>
+                  <DataTableRow className="nk-tb-col-tools text-end">
+                    <span className="sub-text">Aksi</span>
+                  </DataTableRow>
+                </DataTableHead>
+                {!loading && rows.length === 0 ? (
+                  <DataTableItem>
+                    <DataTableRow>
+                      <span className="text-soft">Tidak ada data.</span>
+                    </DataTableRow>
+                  </DataTableItem>
+                ) : null}
+                {rows.map((row) => (
+                  <DataTableItem key={row.id}>
+                    <DataTableRow className="scm-col-main">
+                      <span className="tb-sub">{row.id}</span>
+                    </DataTableRow>
+                    <DataTableRow className="scm-col-nama">
+                      <span className="tb-lead">{row.title || "—"}</span>
+                    </DataTableRow>
+                    <DataTableRow className="nk-tb-col-tools text-end">
+                      <ul className="nk-tb-actions gx-1 justify-content-end">
+                        <li>
+                          <Link
+                            className="btn btn-trigger btn-icon"
+                            to={appPath(`/admin/scm/user-management/permissions/${row.id}/edit`)}
+                            title="Ubah"
+                          >
+                            <Icon name="edit" />
+                          </Link>
+                        </li>
+                        <li>
+                          <button
+                            type="button"
+                            className="btn btn-trigger btn-icon"
+                            title="Hapus"
+                            disabled={busyId === row.id}
+                            onClick={() => onDelete(row)}
+                          >
+                            <Icon name="trash" />
+                          </button>
+                        </li>
+                      </ul>
+                    </DataTableRow>
+                  </DataTableItem>
+                ))}
+              </DataTableBody>
+            </div>
+
+            <div className="card-inner border-top scm-master-pager">
+              <div className="d-flex align-items-center justify-content-between">
+                <Button color="light" outline size="sm" disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)}>
+                  Prev
+                </Button>
+                <span className="text-soft small">
+                  {page} / {pages}
+                </span>
+                <Button color="light" outline size="sm" disabled={page >= pages || loading} onClick={() => setPage((p) => p + 1)}>
+                  Next
+                </Button>
+              </div>
+            </div>
+          </DataTable>
+        </Block>
+      </Content>
+    </>
+  );
+};
+
+export default ScmPermissionListPage;

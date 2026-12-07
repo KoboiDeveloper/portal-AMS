@@ -52,6 +52,12 @@ export const getDefaultHomePath = (user, navigation) => {
   if (roles.includes("MARKETING")) {
     return "/admin/marcomm/dashboard";
   }
+  if (roles.includes("SCM")) {
+    if (user?.forceChangePassword || user?.mustChangePassword) {
+      return "/admin/scm/profile";
+    }
+    return "/admin/scm";
+  }
   const firstLink = collectMenuLinks(navigation)[0];
   return firstLink || "/admin/dashboard";
 };

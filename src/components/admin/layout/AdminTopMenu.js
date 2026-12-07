@@ -5,24 +5,35 @@ import { appPath } from "../../../lib/paths";
 
 const MEGA_SPLIT_AT = 5;
 
-const isPathActive = (pathname, link) => {
+const isPathActive = (pathname, link, end) => {
   if (!link || link === "#") return false;
-  return pathname === appPath(link) || pathname.startsWith(`${appPath(link)}/`);
+  const target = appPath(link);
+  if (pathname === target) return true;
+  if (end) return false;
+  return pathname.startsWith(`${target}/`);
 };
 
 const hasActiveChild = (pathname, item) => {
   if (!item.subMenu) return false;
   return item.subMenu.some(
-    (sub) => isPathActive(pathname, sub.link) || hasActiveChild(pathname, sub)
+    (sub) => isPathActive(pathname, sub.link, sub.end) || hasActiveChild(pathname, sub)
   );
 };
 
-/** Split long menus into 2 column chunks when more than MEGA_SPLIT_AT items. */
-const splitIntoColumns = (links, maxSingle = MEGA_SPLIT_AT) => {
+/** Split long menus into columns. Default stays 2 columns. `columns` is optional. */
+const splitIntoColumns = (links, maxSingle = MEGA_SPLIT_AT, columns) => {
   if (!links?.length) return [];
-  if (links.length <= maxSingle) return [links];
-  const mid = Math.ceil(links.length / 2);
-  return [links.slice(0, mid), links.slice(mid)];
+  if (!columns) {
+    if (links.length <= maxSingle) return [links];
+    const mid = Math.ceil(links.length / 2);
+    return [links.slice(0, mid), links.slice(mid)];
+  }
+  const count = Math.max(1, columns);
+  if (count === 1) return [links];
+  const size = Math.ceil(links.length / count);
+  const chunks = [];
+  for (let i = 0; i < links.length; i += size) chunks.push(links.slice(i, i + size));
+  return chunks;
 };
 
 const isStockOpnameGroup = (key, title) => {
@@ -51,7 +62,7 @@ const LeafList = ({ links, onNavigate }) => {
   return (
     <ul className="admin-mega-col-list">
       {links.map((leaf) => {
-        const active = isPathActive(location.pathname, leaf.link);
+        const active = isPathActive(location.pathname, leaf.link, leaf.end);
         return (
           <li key={leaf.moduleCode || leaf.link || leaf.text} className={active ? "active" : ""}>
             <Link
@@ -69,7 +80,7 @@ const LeafList = ({ links, onNavigate }) => {
 };
 
 /** One mega column. Nested folders stay in the same column. Stock Opname never splits. */
-const MegaGroup = ({ groupKey, title, items = [], onNavigate }) => {
+const MegaGroup = ({ groupKey, title, items = [], columns, onNavigate }) => {
   const leaves = items.filter((c) => !c.subMenu?.length);
   const nested = items.filter((c) => c.subMenu?.length);
   const keepSingleCol = isStockOpnameGroup(groupKey, title);
@@ -93,7 +104,7 @@ const MegaGroup = ({ groupKey, title, items = [], onNavigate }) => {
     );
   }
 
-  const chunks = splitIntoColumns(leaves);
+  const chunks = splitIntoColumns(leaves, MEGA_SPLIT_AT, columns);
   return (
     <div className={`admin-mega-group${chunks.length > 1 ? " is-multi" : ""}`}>
       {title ? <div className="admin-mega-group-title">{title}</div> : null}
@@ -124,6 +135,7 @@ const MegaMenuPanel = ({ item, open, pos, onEnter, onLeave, onNavigate }) => {
       key: "__lone",
       title: folders.length ? "Lainnya" : "",
       items: loneLeaves,
+      columns: item.megaColumns,
     });
   }
 
@@ -149,6 +161,7 @@ const MegaMenuPanel = ({ item, open, pos, onEnter, onLeave, onNavigate }) => {
             groupKey={g.key}
             title={g.title}
             items={g.items}
+            columns={g.columns}
             onNavigate={onNavigate}
           />
         ))}
@@ -275,7 +288,7 @@ const TopMenuItem = ({ item, openKey, setOpenKey }) => {
     );
   }
 
-  const active = isPathActive(location.pathname, item.link);
+  const active = isPathActive(location.pathname, item.link, item.end);
   return (
     <li className={`nk-menu-item ${active ? "active current-page" : ""}`}>
       <Link className="nk-menu-link" to={appPath(item.link)}>

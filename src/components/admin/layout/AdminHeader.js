@@ -10,6 +10,7 @@ import { appPath } from "../../../lib/paths";
 import { Icon } from "../../../components/Component";
 import { useTheme, useThemeUpdate } from "../../../layout/provider/Theme";
 import AdminTopMenu, { toMobileMenuData } from "./AdminTopMenu";
+import { isScmAppPath, SCM_TOP_MENU } from "../../../pages/admin/scm/shell/scmMenu";
 import {
   selectCashierSessionValid,
   useCashierSession,
@@ -84,7 +85,9 @@ const AdminHeader = () => {
   const [open, setOpen] = React.useState(false);
   const [cashierMenuOpen, setCashierMenuOpen] = React.useState(false);
   const [cashierLogoutOpen, setCashierLogoutOpen] = React.useState(false);
-  const mobileMenuData = toMobileMenuData(navigation);
+  const onScm = isScmAppPath(location.pathname);
+  const topMenu = onScm ? SCM_TOP_MENU : navigation;
+  const mobileMenuData = toMobileMenuData(topMenu);
 
   const cashier = useCashierSession((s) => s.cashier);
   const lastActivityAt = useCashierSession((s) => s.lastActivityAt);
@@ -169,7 +172,7 @@ const AdminHeader = () => {
             {theme.sidebarMobile ? (
               <MobileMenu data={mobileMenuData} sidebarToggle={themeUpdate.sidebarVisibility} mobileView />
             ) : (
-              <AdminTopMenu items={navigation} />
+              <AdminTopMenu items={topMenu} />
             )}
           </div>
           {theme.sidebarVisibility && <div className="nk-header-overlay" onClick={themeUpdate.sidebarVisibility} />}
@@ -224,12 +227,20 @@ const AdminHeader = () => {
                   <Dropdown isOpen={open} toggle={() => setOpen(!open)}>
                     <DropdownToggle tag="a" className="dropdown-toggle" onClick={(e) => e.preventDefault()}>
                       <div className="user-toggle">
-                        <div className="user-avatar sm bg-primary">
-                          <span>{userBadge.avatar}</span>
-                        </div>
+                        {onScm && user?.fotoUrl ? (
+                          <div className="user-avatar sm">
+                            <img src={user.fotoUrl} alt="" />
+                          </div>
+                        ) : (
+                          <div className="user-avatar sm bg-primary">
+                            <span>{userBadge.avatar}</span>
+                          </div>
+                        )}
                         <div className="user-info d-none d-md-block">
-                          <div className="user-status">{userBadge.status}</div>
-                          <div className="user-name dropdown-indicator">{userBadge.name}</div>
+                          <div className="user-status">{onScm ? "SCM" : userBadge.status}</div>
+                          <div className="user-name dropdown-indicator">
+                            {onScm ? user?.employeeName || user?.username || userBadge.name : userBadge.name}
+                          </div>
                         </div>
                       </div>
                     </DropdownToggle>
@@ -237,7 +248,14 @@ const AdminHeader = () => {
                       <div className="dropdown-inner">
                         <ul className="link-list">
                           <li>
-                            <a href="#profile" onClick={(e) => { e.preventDefault(); navigate(appPath("/profile")); setOpen(false); }}>
+                            <a
+                              href="#profile"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                navigate(appPath(onScm ? "/admin/scm/profile" : "/profile"));
+                                setOpen(false);
+                              }}
+                            >
                               <Icon name="user-alt" /><span>Profile</span>
                             </a>
                           </li>

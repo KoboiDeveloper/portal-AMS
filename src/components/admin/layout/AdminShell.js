@@ -6,6 +6,7 @@ import AppRoot from "../../../layout/global/AppRoot";
 import AppWrap from "../../../layout/global/AppWrap";
 import AdminHeader from "./AdminHeader";
 import DgsAppLayout from "../../../pages/admin/dgs/shell/DgsAppLayout";
+import ScmMustChangeGuard from "../../../pages/admin/scm/shell/ScmMustChangeGuard";
 
 const isDgsPath = (pathname = "") => {
   const raw = String(pathname || "").split("?")[0].toLowerCase();
@@ -18,12 +19,13 @@ const isDgsPath = (pathname = "") => {
 const AdminShell = ({ title }) => {
   const { pathname } = useLocation();
   const dgs = isDgsPath(pathname);
+  const wrapClass = dgs ? "nk-wrap--dgs" : undefined;
 
   return (
     <>
       <Head title={title || "Admin Portal"} />
       <AppRoot>
-        <AppWrap className={dgs ? "nk-wrap--dgs" : undefined}>
+        <AppWrap className={wrapClass}>
           <AdminHeader />
           {dgs ? (
             <DgsAppLayout>
@@ -31,7 +33,9 @@ const AdminShell = ({ title }) => {
             </DgsAppLayout>
           ) : (
             <>
-              <Outlet />
+              <ScmMustChangeGuard>
+                <Outlet />
+              </ScmMustChangeGuard>
               <Footer />
             </>
           )}
