@@ -20,7 +20,10 @@ const FEE_FIELDS = [
   ["BIAYA_TRANSAKSI", "Biaya Transaksi"],
   ["BIAYA_PROSES_PESANAN", "Biaya Proses Pesanan"],
   ["KOMISI_DINAMIS", "Komisi Dinamis"],
+  ["PPH22", "PPH22"],
 ];
+
+const firstDigits = (v, max) => String(v ?? "").replace(/\D/g, "").slice(0, max);
 
 const toNum = (v) => {
   if (v === "" || v == null) return 0;
@@ -137,12 +140,13 @@ const DgsArEditModal = ({ isOpen, trId, onClose, onSaved }) => {
       ongkir: toNum(form.ONGKIR),
       payment_gateway: toNum(form.PAYMENT_GATEWAY),
       biaya_layanan: toNum(form.BIAYA_LAYANAN),
-      premi: toNum(form.PREMI),
-      biaya_program: toNum(form.BIAYA_PROGRAM),
-      komisi_affiliate: toNum(form.KOMISI_AFFILIATE),
-      biaya_transaksi: toNum(form.BIAYA_TRANSAKSI),
-      biaya_proses_pesanan: toNum(form.BIAYA_PROSES_PESANAN),
-      komisi_dinamis: toNum(form.KOMISI_DINAMIS),
+      premi: toNum(firstDigits(form.PREMI, 6)),
+      biaya_program: toNum(firstDigits(form.BIAYA_PROGRAM, 6)),
+      komisi_affiliate: toNum(firstDigits(form.KOMISI_AFFILIATE, 6)),
+      biaya_transaksi: toNum(firstDigits(form.BIAYA_TRANSAKSI, 6)),
+      biaya_proses_pesanan: toNum(firstDigits(form.BIAYA_PROSES_PESANAN, 6)),
+      komisi_dinamis: toNum(firstDigits(form.KOMISI_DINAMIS, 6)),
+      pph22: toNum(firstDigits(form.PPH22, 6)),
       check_dpp: Boolean(form.DPP_CHECK),
       check_ppn: Boolean(form.PPN_CHECK),
       items: items
@@ -182,16 +186,25 @@ const DgsArEditModal = ({ isOpen, trId, onClose, onSaved }) => {
       allowNegative={false}
       disabled={opts.disabled}
       placeholder="0"
+      isAllowed={
+        opts.maxDigits
+          ? (v) => String(v.value || "").replace(/\D/g, "").length <= opts.maxDigits
+          : undefined
+      }
       onValueChange={(v) => onValue(v.value === "" ? "" : v.value)}
     />
   );
 
-  const feeRow = (k, label) => (
-    <div className="dgs-cart-row" key={k}>
-      <label className="form-label">{label}</label>
-      <div className="form-control-wrap">{moneyInput(form[k], (v) => setF(k, v))}</div>
-    </div>
-  );
+  const feeRow = (k, label, maxDigits) => {
+    const raw = form[k];
+    const shown = maxDigits ? firstDigits(raw, maxDigits) : raw;
+    return (
+      <div className="dgs-cart-row" key={k}>
+        <label className="form-label">{label}</label>
+        <div className="form-control-wrap">{moneyInput(shown, (v) => setF(k, v), { maxDigits })}</div>
+      </div>
+    );
+  };
 
   const dateRow = (k, label) => (
     <div className="dgs-cart-row" key={k}>
@@ -217,12 +230,13 @@ const DgsArEditModal = ({ isOpen, trId, onClose, onSaved }) => {
       sums.TOTAL +
       sgn * (toNum(form.ONGKIR) + toNum(form.PAYMENT_GATEWAY)) -
       toNum(form.BIAYA_LAYANAN) -
-      toNum(form.PREMI) -
-      toNum(form.BIAYA_PROGRAM) -
-      toNum(form.KOMISI_AFFILIATE) -
-      toNum(form.BIAYA_TRANSAKSI) -
-      toNum(form.BIAYA_PROSES_PESANAN) -
-      toNum(form.KOMISI_DINAMIS)
+      toNum(firstDigits(form.PREMI, 6)) -
+      toNum(firstDigits(form.BIAYA_PROGRAM, 6)) -
+      toNum(firstDigits(form.KOMISI_AFFILIATE, 6)) -
+      toNum(firstDigits(form.BIAYA_TRANSAKSI, 6)) -
+      toNum(firstDigits(form.BIAYA_PROSES_PESANAN, 6)) -
+      toNum(firstDigits(form.KOMISI_DINAMIS, 6)) -
+      toNum(firstDigits(form.PPH22, 6))
     );
   }, [form, sums.TOTAL]);
 
@@ -378,12 +392,13 @@ const DgsArEditModal = ({ isOpen, trId, onClose, onSaved }) => {
 
               <fieldset className="dgs-cart-fs">
                 <legend>Biaya Lainnya</legend>
-                {feeRow("PREMI", "PREMI")}
-                {feeRow("BIAYA_PROGRAM", "BIAYA PROGRAM")}
-                {feeRow("KOMISI_AFFILIATE", "KOMISI AFFILIATE")}
-                {feeRow("BIAYA_TRANSAKSI", "BIAYA TRANSAKSI")}
-                {feeRow("BIAYA_PROSES_PESANAN", "BIAYA PROSES PESANAN")}
-                {feeRow("KOMISI_DINAMIS", "KOMISI DINAMIS")}
+                {feeRow("PREMI", "PREMI", 6)}
+                {feeRow("BIAYA_PROGRAM", "BIAYA PROGRAM", 6)}
+                {feeRow("KOMISI_AFFILIATE", "KOMISI AFFILIATE", 6)}
+                {feeRow("BIAYA_TRANSAKSI", "BIAYA TRANSAKSI", 6)}
+                {feeRow("BIAYA_PROSES_PESANAN", "BIAYA PROSES PESANAN", 6)}
+                {feeRow("KOMISI_DINAMIS", "KOMISI DINAMIS", 6)}
+                {feeRow("PPH22", "PPH22", 6)}
               </fieldset>
 
               <fieldset className="dgs-cart-fs">

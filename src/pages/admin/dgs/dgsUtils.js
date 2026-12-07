@@ -143,6 +143,7 @@ export const DETAIL_HEADERS = [
   "BIAYA_TRANSAKSI",
   "BIAYA_PROSES_PESANAN",
   "KOMISI_DINAMIS",
+  "PPH22",
   "TOTAL_AR_PLUS_ONGKIR",
   "ID_TR_SALES_HEADER",
   "TGL_REALISASI",
@@ -204,7 +205,8 @@ const detailTotal = (d, arTotalByInvoice) => {
     num(d.KOMISI_AFFILIATE) -
     num(d.BIAYA_TRANSAKSI) -
     num(d.BIAYA_PROSES_PESANAN) -
-    num(d.KOMISI_DINAMIS)
+    num(d.KOMISI_DINAMIS) -
+    num(d.PPH22)
   );
 };
 
@@ -229,7 +231,7 @@ export const buildArTemplateWorkbook = ({ ar, detail }) => {
   };
   head(ws, "FFF8CBAD", 3, 18);
   head(ws, "FFFFFF00", 1, 2);
-  head(ws2, "FFF8CBAD", 1, 18);
+  head(ws2, "FFF8CBAD", 1, 19);
 
   const arTotals = {};
   ar.forEach((r, i) => {
@@ -267,14 +269,14 @@ export const buildArTemplateWorkbook = ({ ar, detail }) => {
         return d[h] ?? "";
       })
     );
-    ["C", "D", "E", "R"].forEach((col) => {
+    ["C", "D", "E", "S"].forEach((col) => {
       ws2.getCell(`${col}${n}`).numFmt = "yyyy/mm/dd";
     });
     const total = detailTotal(d, arTotals);
-    ws2.getCell(`P${n}`).value = {
+    ws2.getCell(`Q${n}`).value = {
       formula:
         `SUMIF(AR!D2:D1000,A${n},AR!R2:R1000)+IF(F${n}="NORMAL",G${n},-(G${n}))+IF(F${n}="NORMAL",H${n},-(H${n}))` +
-        `-(I${n})-(J${n})-(K${n})-(L${n})-(M${n})-(N${n})-(O${n})`,
+        `-(I${n})-(J${n})-(K${n})-(L${n})-(M${n})-(N${n})-(O${n})-(P${n})`,
       result: total,
     };
     ws2.getCell(`F${n}`).dataValidation = {
@@ -285,7 +287,7 @@ export const buildArTemplateWorkbook = ({ ar, detail }) => {
   });
 
   ws.getColumn(3).hidden = true;
-  ws2.getColumn(17).hidden = true;
+  ws2.getColumn(18).hidden = true;
   [ws, ws2].forEach((sheet) => {
     sheet.columns.forEach((col) => {
       col.width = Math.max(12, Math.min(34, String(col.header || "").length + 4));
@@ -390,7 +392,7 @@ export const parseArUploadFile = async (file) => {
       TIPE_ONGKIR: String(r.TIPE_ONGKIR ?? "").trim().toUpperCase(),
       ID_TR_SALES_HEADER: String(r.ID_TR_SALES_HEADER ?? "").trim(),
     };
-    ["NILAI_ONGKIR", "PAYMENT_GATEWAY", "BIAYA_LAYANAN", "PREMI", "BIAYA_PROGRAM", "KOMISI_AFFILIATE", "BIAYA_TRANSAKSI", "BIAYA_PROSES_PESANAN", "KOMISI_DINAMIS"].forEach((k) => {
+    ["NILAI_ONGKIR", "PAYMENT_GATEWAY", "BIAYA_LAYANAN", "PREMI", "BIAYA_PROGRAM", "KOMISI_AFFILIATE", "BIAYA_TRANSAKSI", "BIAYA_PROSES_PESANAN", "KOMISI_DINAMIS", "PPH22"].forEach((k) => {
       d[k] = num(r[k]);
     });
     DATE_HEADERS.forEach((k) => {
