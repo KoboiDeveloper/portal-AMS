@@ -91,7 +91,7 @@ export const DgsArUploadPanel = ({ store, onDone }) => {
     setError("");
     if (!f) return;
     try {
-      if (!/\.xlsx$/i.test(f.name)) throw new Error("Gunakan file .xlsx (hasil AR Template)");
+      if (!/\.xls$/i.test(f.name) && !/\.xlsx$/i.test(f.name)) throw new Error("Gunakan file .xls atau .xlsx (hasil AR Template)");
       setParsed(await parseArUploadFile(f));
     } catch (err) {
       setError(errMsg(err, "Gagal membaca file"));
@@ -108,7 +108,7 @@ export const DgsArUploadPanel = ({ store, onDone }) => {
     try {
       const invoices = await parseInvoiceFile(invFile);
       if (!invoices.length) {
-        toast.warn("Kolom 1 file tidak berisi INVOICE");
+        toast.warn("Sheet pertama tidak berisi INVOICE di kolom 1");
         return;
       }
       const res = await postDgsArTemplate(invoices);
@@ -176,7 +176,7 @@ export const DgsArUploadPanel = ({ store, onDone }) => {
             </span>
             <div>
               <h6 className="dgs-upl-title">Upload Invoice</h6>
-              <p className="dgs-upl-sub">Kolom 1 berisi INVOICE → unduh AR Template ({store})</p>
+              <p className="dgs-upl-sub">Kolom 1 sheet pertama berisi INVOICE → unduh AR Template ({store})</p>
             </div>
           </div>
           <div className="dgs-upl-pick">
@@ -185,12 +185,12 @@ export const DgsArUploadPanel = ({ store, onDone }) => {
               id="dgs-upl-inv"
               type="file"
               hidden
-              accept=".xlsx,.csv,.txt"
+              accept=".xls,.xlsx,.csv,.txt"
               onChange={(e) => setInvFile(e.target.files?.[0] || null)}
             />
             <label htmlFor="dgs-upl-inv" className="dgs-upl-drop">
               <Icon name="upload" />
-              <span className={invFile ? "has-file" : ""}>{invFile ? invFile.name : "Pilih file .xlsx / .csv"}</span>
+              <span className={invFile ? "has-file" : ""}>{invFile ? invFile.name : "Pilih file .xls / .xlsx / .csv"}</span>
             </label>
             <button type="button" className="reg-ar-btn" disabled={tplBusy} onClick={makeTemplate}>
               <Icon name="download" /> {tplBusy ? "Membuat…" : "AR Template"}
@@ -209,10 +209,10 @@ export const DgsArUploadPanel = ({ store, onDone }) => {
             </div>
           </div>
           <div className="dgs-upl-pick">
-            <input ref={arRef} id="dgs-upl-ar" type="file" hidden accept=".xlsx" onChange={onArFile} />
+            <input ref={arRef} id="dgs-upl-ar" type="file" hidden accept=".xls,.xlsx" onChange={onArFile} />
             <label htmlFor="dgs-upl-ar" className="dgs-upl-drop">
               <Icon name="upload" />
-              <span className={arFile ? "has-file" : ""}>{arFile ? arFile.name : "Pilih file .xlsx"}</span>
+              <span className={arFile ? "has-file" : ""}>{arFile ? arFile.name : "Pilih file .xls / .xlsx"}</span>
             </label>
             <button type="button" className="reg-ar-btn" disabled={upBusy} onClick={sendAr}>
               <Icon name="upload-cloud" /> {upBusy ? "Mengupload…" : "Upload AR"}

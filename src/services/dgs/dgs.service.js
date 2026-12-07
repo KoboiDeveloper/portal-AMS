@@ -19,7 +19,8 @@ export const postDgsPrasalesProses = (payload) => api.post(`${base}/prasales/pro
 export const getDgsAr = (idTrSalesHeader) =>
   api.get(`${base}/ar/${encodeURIComponent(idTrSalesHeader)}`);
 export const postDgsArSave = (payload) => api.post(`${base}/ar/save`, payload);
-export const postDgsArTemplate = (invoices) => api.post(`${base}/ar/template`, { invoices });
+export const postDgsArTemplate = (invoices) =>
+  api.post(`${base}/ar/template`, { invoices }, { timeout: 180000 });
 export const postDgsArUpload = (payload) =>
   api.post(`${base}/ar/upload`, payload, { timeout: 300000 });
 

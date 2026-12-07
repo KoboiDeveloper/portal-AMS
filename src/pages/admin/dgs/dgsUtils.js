@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import * as XLSX from "xlsx";
 
 export const fmtNum = (n) =>
   Number(n || 0).toLocaleString("id-ID", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -295,55 +296,62 @@ export const buildArTemplateWorkbook = ({ ar, detail }) => {
 
 /* ───────────────────────── AR upload (xlsx → JSON) ───────────────────────── */
 
-const cellValue = (cell) => {
-  let v = cell?.value;
-  if (v == null) return undefined;
-  if (v instanceof Date) return v;
-  if (typeof v === "object") {
-    if ("result" in v) return v.result == null ? undefined : v.result;
-    if ("formula" in v || "sharedFormula" in v) return undefined;
-    if (Array.isArray(v.richText)) return v.richText.map((t) => t.text).join("");
-    if ("text" in v) return v.text;
-    return undefined;
-  }
-  return v;
+const excelSerialToYmd = (n) => {
+  const utc = new Date(Date.UTC(1899, 11, 30) + Math.round(Number(n)) * 86400000);
+  return `${utc.getUTCFullYear()}-${p2(utc.getUTCMonth() + 1)}-${p2(utc.getUTCDate())}`;
 };
 
 const ymdFromAny = (v) => {
   if (v == null || v === "") return "";
-  if (v instanceof Date) {
-    return `${v.getUTCFullYear()}-${p2(v.getUTCMonth() + 1)}-${p2(v.getUTCDate())}`;
-  }
-  return fmtYmd(String(v).trim());
+  if (v instanceof Date) return excelSerialToYmd((v.getTime() / 86400000) + 25569);
+  if (typeof v === "number" && Number.isFinite(v)) return excelSerialToYmd(v);
+  const s = String(v).trim();
+  const iso = s.match(/^(\d{4})[-/](\d{2})[-/](\d{2})/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const dmy = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+  if (dmy) return `${dmy[3]}-${p2(Number(dmy[2]))}-${p2(Number(dmy[1]))}`;
+  return "";
 };
 
 const readSheet = (wb, name, headers) => {
-  const ws = wb.worksheets.find((s) => String(s.name).trim().toUpperCase() === name);
-  if (!ws) throw new Error(`Sheet "${name}" tidak ditemukan di file`);
-  const headerRow = ws.getRow(1);
+  const sheetName = (wb.SheetNames || []).find((s) => String(s).trim().toUpperCase() === name);
+  const sheet = sheetName ? wb.Sheets[sheetName] : null;
+  if (!sheet) throw new Error(`Sheet "${name}" tidak ditemukan. Gunakan file hasil AR Template.`);
+  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: null, blankrows: false });
+  if (!rows.length) throw new Error(`Sheet ${name} kosong`);
   const idx = {};
-  headerRow.eachCell({ includeEmpty: false }, (c, col) => {
-    idx[String(cellValue(c) ?? "").trim().toUpperCase()] = col;
+  (rows[0] || []).forEach((cell, i) => {
+    const key = String(cell ?? "").trim().toUpperCase();
+    if (key) idx[key] = i;
   });
   const missing = headers.filter((h) => h !== "ACTION" && idx[h] == null);
   if (missing.length) throw new Error(`Sheet ${name}: kolom tidak ada: ${missing.join(", ")}`);
   const out = [];
-  ws.eachRow({ includeEmpty: false }, (row, n) => {
-    if (n === 1) return;
+  for (let n = 1; n < rows.length; n += 1) {
+    const row = rows[n] || [];
     const o = {};
     headers.forEach((h) => {
       if (h === "ACTION") return;
-      o[h] = cellValue(row.getCell(idx[h]));
+      const v = row[idx[h]];
+      o[h] = v == null || v === "" ? undefined : v;
     });
     const allEmpty = Object.values(o).every((v) => v === undefined || String(v).trim() === "");
     if (!allEmpty) out.push(o);
-  });
+  }
   return out;
 };
 
 export const parseArUploadFile = async (file) => {
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(await file.arrayBuffer());
+  const name = String(file.name || "").toLowerCase();
+  if (!name.endsWith(".xls") && !name.endsWith(".xlsx")) {
+    throw new Error("Gunakan file .xls atau .xlsx hasil AR Template.");
+  }
+  let wb;
+  try {
+    wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: "array" });
+  } catch {
+    throw new Error("File AR tidak terbaca. Simpan ulang sebagai .xlsx dari AR Template.");
+  }
   const arRaw = readSheet(wb, "AR", AR_HEADERS);
   const detRaw = readSheet(wb, "DETAIL", DETAIL_HEADERS);
 
@@ -414,13 +422,25 @@ export const parseInvoiceFile = async (file) => {
   if (name.endsWith(".csv") || name.endsWith(".txt")) {
     return parseInvoiceText(await file.text());
   }
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(await file.arrayBuffer());
-  const ws = wb.worksheets[0];
+  if (!name.endsWith(".xls") && !name.endsWith(".xlsx")) {
+    throw new Error("Gunakan file .xls, .xlsx, .csv, atau .txt. Kolom 1 berisi INVOICE.");
+  }
+  let wb;
+  try {
+    wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: "array" });
+  } catch {
+    throw new Error("File Excel tidak terbaca. Simpan ulang sebagai .xls atau .xlsx, kolom 1 berisi INVOICE.");
+  }
+  const sheetName = wb.SheetNames?.[0];
+  const sheet = sheetName ? wb.Sheets[sheetName] : null;
+  if (!sheet) {
+    throw new Error("Sheet tidak ditemukan. Pastikan file .xls atau .xlsx dan kolom 1 berisi INVOICE.");
+  }
+  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: "" });
   const out = [];
-  ws.eachRow({ includeEmpty: false }, (row) => {
-    const v = cellValue(row.getCell(1));
-    if (v != null && String(v).trim()) out.push(String(v).trim().toUpperCase());
+  rows.forEach((row) => {
+    const v = Array.isArray(row) ? row[0] : "";
+    if (v != null && String(v).trim()) out.push(String(v).trim());
   });
   return parseInvoiceText(out.join("\n"));
 };
