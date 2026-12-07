@@ -151,6 +151,52 @@ import StoreCashierPage from "../pages/store/cashier";
 import InfoKaryawan from "../pages/store/user/info-karyawan";
 import EmployeeDetailPage from "../pages/store/user/info-karyawan/detail";
 import AdminDashboardPage from "../pages/admin/dashboard";
+import ScmHomePage from "../pages/admin/scm";
+import ScmModulePage from "../pages/admin/scm/ScmModulePage";
+import ScmBrandListPage from "../pages/admin/scm/master/brands";
+import ScmBrandFormPage from "../pages/admin/scm/master/brands/form";
+import ScmMasterListPage from "../pages/admin/scm/master/record";
+import ScmMasterFormPage from "../pages/admin/scm/master/record/form";
+import ScmPurchaseListPage from "../pages/admin/scm/transaction/purchases";
+import ScmPurchaseDetailPage from "../pages/admin/scm/transaction/purchases/detail";
+import ScmPurchaseFormPage from "../pages/admin/scm/transaction/purchases/form";
+import ScmRealisasiListPage from "../pages/admin/scm/transaction/realisasi";
+import ScmReturListPage from "../pages/admin/scm/transaction/returs";
+import ScmReturDetailPage from "../pages/admin/scm/transaction/returs/detail";
+import ScmReturFormPage from "../pages/admin/scm/transaction/returs/form";
+import ScmArticleListPage from "../pages/admin/scm/transaction/articles";
+import ScmArticleDetailPage from "../pages/admin/scm/transaction/articles/detail";
+import ScmArticleFormPage from "../pages/admin/scm/transaction/articles/form";
+import ScmWorksheetListPage from "../pages/admin/scm/transaction/worksheets";
+import ScmWorksheetDetailPage from "../pages/admin/scm/transaction/worksheets/detail";
+import ScmWorksheetFormPage from "../pages/admin/scm/transaction/worksheets/form";
+import ScmCrvWorksheetListPage from "../pages/admin/scm/transaction/crv-worksheets";
+import ScmCrvWorksheetDetailPage from "../pages/admin/scm/transaction/crv-worksheets/detail";
+import ScmCrvWorksheetFormPage from "../pages/admin/scm/transaction/crv-worksheets/form";
+import ScmQmdFinalListPage from "../pages/admin/scm/transaction/qmd-finals";
+import ScmQmdFinalDetailPage from "../pages/admin/scm/transaction/qmd-finals/detail";
+import ScmQmdFinalFormPage from "../pages/admin/scm/transaction/qmd-finals/form";
+import ScmInventoryListPage from "../pages/admin/scm/md/inventory";
+import ScmInventoryDetailPage from "../pages/admin/scm/md/inventory/detail";
+import ScmMutasiOutListPage from "../pages/admin/scm/md/mutasi-out";
+import ScmMutasiOutDetailPage from "../pages/admin/scm/md/mutasi-out/detail";
+import ScmMutasiOutFormPage from "../pages/admin/scm/md/mutasi-out/form";
+import ScmFakturBahanListPage from "../pages/admin/scm/md/faktur-bahan";
+import ScmFakturBahanDetailPage from "../pages/admin/scm/md/faktur-bahan/detail";
+import ScmFakturBahanFormPage from "../pages/admin/scm/md/faktur-bahan/form";
+import ScmPoFobListPage from "../pages/admin/scm/md/po-fob";
+import ScmPoFobDetailPage from "../pages/admin/scm/md/po-fob/detail";
+import ScmPoFobFormPage from "../pages/admin/scm/md/po-fob/form";
+import ScmPermissionListPage from "../pages/admin/scm/user-management/permissions";
+import ScmPermissionFormPage from "../pages/admin/scm/user-management/permissions/form";
+import ScmRoleListPage from "../pages/admin/scm/user-management/roles";
+import ScmRoleFormPage from "../pages/admin/scm/user-management/roles/form";
+import ScmRoleDetailPage from "../pages/admin/scm/user-management/roles/detail";
+import ScmUserListPage from "../pages/admin/scm/user-management/users";
+import ScmUserFormPage from "../pages/admin/scm/user-management/users/form";
+import ScmUserDetailPage from "../pages/admin/scm/user-management/users/detail";
+import ScmWorkflowMatrixPage from "../pages/admin/scm/workflow/matrix";
+import ScmProfilePage from "../pages/admin/scm/profile";
 import AdminProfilePage from "../pages/admin/profile";
 import ForbiddenPage from "../pages/admin/forbidden";
 import BranchesPage from "../pages/admin/master/branches";
@@ -556,6 +602,66 @@ const Router = () => {
           <Route path="admin">
             <Route index element={<Navigate to={appPath("/admin/dashboard")} replace />} />
             <Route path="dashboard" element={<AdminDashboardPage />} />
+            <Route path="scm" element={<ScmHomePage />} />
+            <Route path="scm/profile" element={<ScmProfilePage />} />
+            <Route path="scm/master/brands" element={<ScmBrandListPage />} />
+            <Route path="scm/master/brands/new" element={<ScmBrandFormPage />} />
+            <Route path="scm/master/brands/:id" element={<ScmBrandFormPage />} />
+            <Route path="scm/master/:slug" element={<ScmMasterListPage />} />
+            <Route path="scm/master/:slug/new" element={<ScmMasterFormPage />} />
+            <Route path="scm/master/:slug/:id" element={<ScmMasterFormPage />} />
+            <Route path="scm/transaction/purchases" element={<ScmPurchaseListPage />} />
+            <Route path="scm/transaction/purchases/new" element={<ScmPurchaseFormPage />} />
+            <Route path="scm/transaction/purchases/:id/edit" element={<ScmPurchaseFormPage />} />
+            <Route path="scm/transaction/purchases/:id" element={<ScmPurchaseDetailPage />} />
+            <Route path="scm/transaction/realisasi" element={<ScmRealisasiListPage />} />
+            <Route path="scm/transaction/returs" element={<ScmReturListPage />} />
+            <Route path="scm/transaction/returs/new" element={<ScmReturFormPage />} />
+            <Route path="scm/transaction/returs/:id/edit" element={<ScmReturFormPage />} />
+            <Route path="scm/transaction/returs/:id" element={<ScmReturDetailPage />} />
+            <Route path="scm/transaction/articles" element={<ScmArticleListPage />} />
+            <Route path="scm/transaction/articles/new" element={<ScmArticleFormPage />} />
+            <Route path="scm/transaction/articles/:id/edit" element={<ScmArticleFormPage />} />
+            <Route path="scm/transaction/articles/:id" element={<ScmArticleDetailPage />} />
+            <Route path="scm/transaction/crv-worksheets" element={<ScmCrvWorksheetListPage />} />
+            <Route path="scm/transaction/crv-worksheets/new" element={<ScmCrvWorksheetFormPage />} />
+            <Route path="scm/transaction/crv-worksheets/:id/edit" element={<ScmCrvWorksheetFormPage />} />
+            <Route path="scm/transaction/crv-worksheets/:id" element={<ScmCrvWorksheetDetailPage />} />
+            <Route path="scm/transaction/worksheets" element={<ScmWorksheetListPage />} />
+            <Route path="scm/transaction/worksheets/new" element={<ScmWorksheetFormPage />} />
+            <Route path="scm/transaction/worksheets/:id/edit" element={<ScmWorksheetFormPage />} />
+            <Route path="scm/transaction/worksheets/:id" element={<ScmWorksheetDetailPage />} />
+            <Route path="scm/transaction/qmd-finals" element={<ScmQmdFinalListPage />} />
+            <Route path="scm/transaction/qmd-finals/new" element={<ScmQmdFinalFormPage />} />
+            <Route path="scm/transaction/qmd-finals/:id/edit" element={<ScmQmdFinalFormPage />} />
+            <Route path="scm/transaction/qmd-finals/:id" element={<ScmQmdFinalDetailPage />} />
+            <Route path="scm/md/inventory" element={<ScmInventoryListPage />} />
+            <Route path="scm/md/inventory/:key" element={<ScmInventoryDetailPage />} />
+            <Route path="scm/md/mutasi-out" element={<ScmMutasiOutListPage />} />
+            <Route path="scm/md/mutasi-out/new" element={<ScmMutasiOutFormPage />} />
+            <Route path="scm/md/mutasi-out/:id/edit" element={<ScmMutasiOutFormPage />} />
+            <Route path="scm/md/mutasi-out/:id" element={<ScmMutasiOutDetailPage />} />
+            <Route path="scm/md/faktur-bahan" element={<ScmFakturBahanListPage />} />
+            <Route path="scm/md/faktur-bahan/new" element={<ScmFakturBahanFormPage />} />
+            <Route path="scm/md/faktur-bahan/:id/edit" element={<ScmFakturBahanFormPage />} />
+            <Route path="scm/md/faktur-bahan/:id" element={<ScmFakturBahanDetailPage />} />
+            <Route path="scm/md/po-fob" element={<ScmPoFobListPage />} />
+            <Route path="scm/md/po-fob/new" element={<ScmPoFobFormPage />} />
+            <Route path="scm/md/po-fob/:id/edit" element={<ScmPoFobFormPage />} />
+            <Route path="scm/md/po-fob/:id" element={<ScmPoFobDetailPage />} />
+            <Route path="scm/user-management/permissions" element={<ScmPermissionListPage />} />
+            <Route path="scm/user-management/permissions/new" element={<ScmPermissionFormPage />} />
+            <Route path="scm/user-management/permissions/:id/edit" element={<ScmPermissionFormPage />} />
+            <Route path="scm/user-management/roles" element={<ScmRoleListPage />} />
+            <Route path="scm/user-management/roles/new" element={<ScmRoleFormPage />} />
+            <Route path="scm/user-management/roles/:id/edit" element={<ScmRoleFormPage />} />
+            <Route path="scm/user-management/roles/:id" element={<ScmRoleDetailPage />} />
+            <Route path="scm/user-management/users" element={<ScmUserListPage />} />
+            <Route path="scm/user-management/users/new" element={<ScmUserFormPage />} />
+            <Route path="scm/user-management/users/:id/edit" element={<ScmUserFormPage />} />
+            <Route path="scm/user-management/users/:id" element={<ScmUserDetailPage />} />
+            <Route path="scm/workflow/matrix" element={<ScmWorkflowMatrixPage />} />
+            <Route path="scm/*" element={<ScmModulePage />} />
             <Route path="master/branches" element={<BranchesPage />} />
             <Route path="master/stores" element={<StoresPage />} />
             <Route path="master/employees" element={<EmployeesPage />} />

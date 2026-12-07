@@ -72,15 +72,15 @@ const RbacLogin = () => {
           <form className="ams-login__form" onSubmit={handleSubmit(onFormSubmit)} noValidate>
             <div className="ams-login__field">
               <label className="ams-login__label" htmlFor="username">
-                Username
+                Username / NIK / Email
               </label>
               <input
                 type="text"
                 id="username"
                 autoComplete="username"
                 className={`ams-login__input${errors.username ? " is-invalid" : ""}`}
-                placeholder="Username"
-                {...register("username", { required: "Username required" })}
+                placeholder="Username, NIK, or email"
+                {...register("username", { required: "Username / NIK / email required" })}
               />
               {errors.username ? <span className="ams-login__error">{errors.username.message}</span> : null}
             </div>

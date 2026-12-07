@@ -11,9 +11,17 @@ export const authService = {
     params.append("password", password);
     params.append("user_agent", navigator.userAgent);
 
-    const { data } = await axios.post(`${authBase}/auth/login`, params, {
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    });
+    let data;
+    try {
+      const res = await axios.post(`${authBase}/auth/login`, params, {
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      });
+      data = res.data;
+    } catch (err) {
+      const body = err?.response?.data;
+      if (body && typeof body === "object") throw body;
+      throw { responseMessage: err?.message || "Login failed" };
+    }
 
     if (!isSuccess(data)) {
       throw data;
@@ -32,7 +40,10 @@ export const authService = {
       storeId: user.storeId || user.store_id || primaryRole.storeId || primaryRole.store_id || "",
       branchId: user.branchId || user.branch_id || primaryRole.branchId || primaryRole.branch_id || "",
       isSuperAdmin: user.isSuperAdmin ?? user.is_super_admin ?? false,
+      email: user.email || "",
       roles: user.roles || [],
+      forceChangePassword: Boolean(user.forceChangePassword ?? user.force_change_password),
+      mustChangePassword: Boolean(user.forceChangePassword ?? user.force_change_password),
     });
 
     return data;

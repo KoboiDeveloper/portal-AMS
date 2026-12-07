@@ -201,8 +201,15 @@ export const AuthProvider = ({ children }) => {
       setBootstrapping(false);
       setLoading(false);
     };
+    const onUserUpdated = () => {
+      setUser(readStoredUser());
+    };
     window.addEventListener(SESSION_CLEARED_EVENT, onSessionCleared);
-    return () => window.removeEventListener(SESSION_CLEARED_EVENT, onSessionCleared);
+    window.addEventListener("ams-user-updated", onUserUpdated);
+    return () => {
+      window.removeEventListener(SESSION_CLEARED_EVENT, onSessionCleared);
+      window.removeEventListener("ams-user-updated", onUserUpdated);
+    };
   }, []);
 
   useEffect(() => {
