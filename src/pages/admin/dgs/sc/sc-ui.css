@@ -1094,6 +1094,116 @@ button.sc-kpi:focus-visible {
   border: 0;
 }
 
+.dgs-tt-auth {
+  margin-top: 8px;
+  padding: 0 4px 4px;
+}
+
+.dgs-tt-auth__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 6px 6px;
+}
+
+.dgs-tt-auth__title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8094ae;
+}
+
+.dgs-tt-auth__meta {
+  font-size: 0.72rem;
+  color: #8094ae;
+}
+
+.dgs-tt-auth__err {
+  margin: 0 6px 6px;
+  font-size: 0.72rem;
+  color: #e85347;
+}
+
+.dgs-tt-auth__list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.dgs-tt-auth__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  color: #526484;
+}
+
+.dgs-tt-auth__row.is-done {
+  color: #1ee0ac;
+}
+
+.dgs-tt-auth__row.is-done .dgs-tt-auth__label {
+  color: #364a63;
+}
+
+.dgs-tt-auth__check {
+  flex: 0 0 16px;
+  width: 16px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #8094ae;
+}
+
+.dgs-tt-auth__row.is-done .dgs-tt-auth__check {
+  color: #1ee0ac;
+}
+
+.dgs-tt-auth__label {
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.dgs-tt-auth__btn,
+.dgs-tt-auth__refresh {
+  display: block;
+  width: calc(100% - 12px);
+  margin: 0 6px 6px;
+  border-radius: 6px;
+  border: 1px solid #e5e9f2;
+  background: #fff;
+  color: #364a63;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.dgs-tt-auth__btn {
+  background: #009a94;
+  border-color: #009a94;
+  color: #fff;
+}
+
+.dgs-tt-auth__btn:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+.dgs-tt-auth__btn:disabled,
+.dgs-tt-auth__refresh:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dgs-tt-auth__refresh {
+  background: #f5f6fa;
+}
+
 .dgs-subnav__item {
   display: flex;
   align-items: center;

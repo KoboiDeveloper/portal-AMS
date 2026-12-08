@@ -9,6 +9,7 @@ import {
 } from "../sc/dgsModuleMap";
 import { DGS_NAV_ICONS, IconQuick } from "./DgsNavIcons";
 import useDgsNavAccess from "./useDgsNavAccess";
+import TikTokAuthNavPanel from "../tiktok/TikTokAuthNavPanel";
 
 const pathOf = (route) => appPath(route);
 
@@ -196,6 +197,8 @@ const DgsSubNav = ({ onQuickAccess, onNavigate }) => {
         ) : null}
 
         {rest.map((g) => renderGroupBlock(g, pathname, onNavigate))}
+
+        {activeSection.id === "tiktok" ? <TikTokAuthNavPanel /> : null}
       </div>
     </nav>
   );
