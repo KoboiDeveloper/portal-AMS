@@ -371,14 +371,154 @@
   border-radius: 0;
 }
 .dgs-tt-orders-table .dgs-tt-item-cell {
-  max-width: 280px;
+  max-width: 220px;
   white-space: normal;
+  overflow: visible;
+  position: relative;
 }
-.dgs-tt-orders-table .dgs-tt-item-cell span {
+.dgs-tt-order-search {
+  min-width: 240px;
+  flex: 1 1 240px;
+}
+.dgs-tt-order-id-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dgs-tt-order-id-btn:hover strong {
+  color: #6576ff;
+  text-decoration: underline;
+}
+.dgs-tt-prod-cell {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.dgs-tt-prod-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  max-width: 100%;
+}
+.dgs-tt-prod-trigger:hover,
+.dgs-tt-prod-trigger.is-open {
+  background: #f0f2f7;
+}
+.dgs-tt-prod-trigger__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #364a63;
+}
+.dgs-tt-prod-trigger__chev {
+  font-size: 0.75rem;
+  color: #8094ae;
+  transition: transform 0.15s ease;
+}
+.dgs-tt-prod-trigger.is-open .dgs-tt-prod-trigger__chev {
+  transform: rotate(180deg);
+}
+.dgs-tt-prod-trigger__thumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.dgs-tt-prod-trigger__thumbs img,
+.dgs-tt-prod-trigger__ph {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  border: 1px solid #e5e9f2;
+  object-fit: cover;
+  background: #f5f6fa;
+  display: block;
+  flex: 0 0 auto;
+}
+.dgs-tt-prod-pop {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(360px, 78vw);
+  max-height: 320px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #e5e9f2;
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(16, 24, 40, 0.14);
+  padding: 10px 12px 12px;
+}
+.dgs-tt-prod-pop__head {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #364a63;
+  margin-bottom: 8px;
+}
+.dgs-tt-prod-pop__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dgs-tt-prod-pop__item {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.dgs-tt-prod-pop__thumb img,
+.dgs-tt-prod-pop__thumb .dgs-tt-prod-trigger__ph {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  border: 1px solid #e5e9f2;
+  object-fit: cover;
+  background: #f5f6fa;
+  display: block;
+}
+.dgs-tt-prod-pop__title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  justify-content: space-between;
+}
+.dgs-tt-prod-pop__name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #364a63;
+  line-height: 1.35;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+.dgs-tt-prod-pop__qty {
+  flex: 0 0 auto;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #526484;
+  white-space: nowrap;
+}
+.dgs-tt-prod-pop__meta {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: #8094ae;
+  line-height: 1.35;
 }
 .dgs-tt-status {
   display: inline-block;
@@ -443,9 +583,6 @@
 .dgs-tt-thumb--empty {
   width: 40px;
   height: 40px;
-}
-.dgs-tt-order-row {
-  cursor: pointer;
 }
 .dgs-tt-order-row:hover {
   background: #f8f9fc;

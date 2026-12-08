@@ -11,10 +11,12 @@ import { ScBtn, ScEmptyState, ScError, ScPageHeader, ScSkeletonBlock } from "./s
 import DgsContentShell from "./shell/DgsContentShell";
 import TikTokTokenBanner from "./tiktok/TikTokTokenBanner";
 import DgsTiktokOrderDetailModal from "./DgsTiktokOrderDetailModal";
+import DgsTiktokOrderProductsCell from "./DgsTiktokOrderProductsCell";
 import "../regional/reg-mp-ar-list.css";
 import "./dgs.css";
 
 const PAGE_SIZES = [20, 50, 100];
+const SEARCH_DEBOUNCE_MS = 300;
 
 /** Tab status ala seller-id.tokopedia.com → status TTS. */
 const ORDER_TABS = [
@@ -75,12 +77,18 @@ const firstItem = (ord) => {
   return items[0] || null;
 };
 
-const itemSummary = (ord) => {
+const orderMatchesSearch = (ord, q) => {
+  if (!q) return true;
+  const id = String(ord?.id || ord?.order_id || "").toLowerCase();
+  if (id.includes(q)) return true;
   const items = Array.isArray(ord?.line_items) ? ord.line_items : [];
-  if (!items.length) return "—";
-  const name = items[0]?.product_name || items[0]?.sku_name || "Item";
-  if (items.length === 1) return name;
-  return `${name} (+${items.length - 1})`;
+  return items.some((it) => {
+    const hay = [it?.seller_sku, it?.sku_id, it?.product_name, it?.sku_name]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(q);
+  });
 };
 
 const DgsTiktokOrdersPage = () => {
@@ -95,6 +103,13 @@ const DgsTiktokOrdersPage = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [detailOrder, setDetailOrder] = useState(null);
+  const [searchInput, setSearchInput] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    const t = setTimeout(() => setSearchQuery(searchInput.trim().toLowerCase()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [searchInput]);
 
   const load = useCallback(async () => {
     if (!shopId) {
@@ -139,12 +154,14 @@ const DgsTiktokOrdersPage = () => {
 
   const filtered = useMemo(() => {
     const active = ORDER_TABS.find((t) => t.key === tab) || ORDER_TABS[0];
-    return allOrders.filter((o) => active.match(orderStatus(o)));
-  }, [allOrders, tab]);
+    return allOrders
+      .filter((o) => active.match(orderStatus(o)))
+      .filter((o) => orderMatchesSearch(o, searchQuery));
+  }, [allOrders, tab, searchQuery]);
 
   useEffect(() => {
     setPage(1);
-  }, [tab, pageSize]);
+  }, [tab, pageSize, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize) || 1);
   const safePage = Math.min(page, totalPages);
@@ -155,11 +172,15 @@ const DgsTiktokOrdersPage = () => {
 
   const rangeLabel = useMemo(() => {
     if (!queried) return "Belum ada data. Pilih periode lalu Cari.";
-    if (!filtered.length) return "Tidak ada pesanan pada status ini.";
+    if (!filtered.length) {
+      return searchQuery
+        ? "Tidak ada pesanan yang cocok dengan pencarian."
+        : "Tidak ada pesanan pada status ini.";
+    }
     const start = (safePage - 1) * pageSize + 1;
     const end = Math.min(safePage * pageSize, filtered.length);
     return `Menampilkan ${start.toLocaleString("id-ID")}–${end.toLocaleString("id-ID")} dari ${filtered.length.toLocaleString("id-ID")} pesanan`;
-  }, [queried, filtered.length, safePage, pageSize]);
+  }, [queried, filtered.length, safePage, pageSize, searchQuery]);
 
   return (
     <AccessGuard moduleCodes={["DGS_PRASALES", "DGS_DASH"]} permission="VIEW">
@@ -184,6 +205,17 @@ const DgsTiktokOrdersPage = () => {
                     setFrom(f || "");
                     setTo(t || "");
                   }}
+                />
+              </div>
+              <div className="reg-ar-f-item dgs-tt-order-search">
+                <label>Pencarian</label>
+                <input
+                  type="search"
+                  className="form-control form-control-sm reg-ar-ctl"
+                  placeholder="Cari order ID / SKU / nama produk"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  disabled={!queried}
                 />
               </div>
               <div className="reg-ar-f-item" style={{ alignSelf: "flex-end" }}>
@@ -223,7 +255,11 @@ const DgsTiktokOrdersPage = () => {
             {!loading && !error && queried && filtered.length === 0 ? (
               <ScEmptyState
                 title="Belum ada data"
-                hint="Tidak ada pesanan pada status ini untuk periode yang dipilih."
+                hint={
+                  searchQuery
+                    ? "Tidak ada pesanan yang cocok dengan pencarian."
+                    : "Tidak ada pesanan pada status ini untuk periode yang dipilih."
+                }
               />
             ) : null}
             {!loading && !error && !queried ? (
@@ -253,33 +289,22 @@ const DgsTiktokOrdersPage = () => {
                         const pay = ord.payment || {};
                         const items = Array.isArray(ord.line_items) ? ord.line_items : [];
                         return (
-                          <tr
-                            key={ord.id || ord.order_id}
-                            className="dgs-tt-order-row"
-                            onClick={() => setDetailOrder(ord)}
-                            role="button"
-                            tabIndex={0}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                setDetailOrder(ord);
-                              }
-                            }}
-                          >
+                          <tr key={ord.id || ord.order_id} className="dgs-tt-order-row">
                             <td>
-                              <strong>{ord.id || ord.order_id || "—"}</strong>
+                              <button
+                                type="button"
+                                className="dgs-tt-order-id-btn"
+                                onClick={() => setDetailOrder(ord)}
+                              >
+                                <strong>{ord.id || ord.order_id || "—"}</strong>
+                              </button>
                             </td>
                             <td>{unixToLocal(ord.update_time)}</td>
                             <td>
                               <span className="dgs-tt-status">{ord.status || "—"}</span>
                             </td>
                             <td className="dgs-tt-item-cell">
-                              <div className="dgs-shopee-order-card__item">
-                                {it?.sku_image ? (
-                                  <img src={it.sku_image} alt="" width={36} height={36} />
-                                ) : null}
-                                <span title={itemSummary(ord)}>{itemSummary(ord)}</span>
-                              </div>
+                              <DgsTiktokOrderProductsCell order={ord} />
                             </td>
                             <td>{it?.seller_sku || it?.sku_id || "—"}</td>
                             <td>{items.length || "—"}</td>
