@@ -155,11 +155,16 @@ const DgsTiktokFinanceTransactionsPage = () => {
         to,
         q: q.trim() || undefined,
       });
-      const blob = data instanceof Blob ? data : new Blob([data], { type: "text/csv;charset=utf-8" });
+      const blob =
+        data instanceof Blob
+          ? data
+          : new Blob([data], {
+              type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `tiktok-transaksi-${shopId}-${from}-${to}.csv`;
+      a.download = `tiktok-transaksi-${shopId}-${from}-${to}.xlsx`;
       document.body.appendChild(a);
       a.click();
       a.remove();
