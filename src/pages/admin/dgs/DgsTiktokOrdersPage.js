@@ -4,7 +4,7 @@ import Content from "../../../layout/content/Content";
 import { Icon } from "../../../components/Component";
 import AccessGuard from "../../../components/admin/AccessGuard";
 import AppDateRangePicker from "../../../components/AppDateRangePicker";
-import { getDgsTiktokOrders } from "../../../services/dgs/dgs.service";
+import { getDgsTiktokOrderDetail, getDgsTiktokOrders } from "../../../services/dgs/dgs.service";
 import { isSuccess } from "../../../lib/response";
 import { errMsg, fmtNum, monthStartYmd, todayYmd } from "./dgsUtils";
 import { ScBtn, ScEmptyState, ScError, ScPageHeader, ScSkeletonBlock } from "./sc";
@@ -16,7 +16,6 @@ import "../regional/reg-mp-ar-list.css";
 import "./dgs.css";
 
 const PAGE_SIZES = [20, 50, 100];
-const SEARCH_DEBOUNCE_MS = 300;
 
 /** Tab status ala seller-id.tokopedia.com → status TTS. */
 const ORDER_TABS = [
@@ -77,39 +76,21 @@ const firstItem = (ord) => {
   return items[0] || null;
 };
 
-const orderMatchesSearch = (ord, q) => {
-  if (!q) return true;
-  const id = String(ord?.id || ord?.order_id || "").toLowerCase();
-  if (id.includes(q)) return true;
-  const items = Array.isArray(ord?.line_items) ? ord.line_items : [];
-  return items.some((it) => {
-    const hay = [it?.seller_sku, it?.sku_id, it?.product_name, it?.sku_name]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-    return hay.includes(q);
-  });
-};
-
 const DgsTiktokOrdersPage = () => {
   const [shopId, setShopId] = useState("");
   const [from, setFrom] = useState(() => monthStartYmd());
   const [to, setTo] = useState(() => todayYmd());
   const [tab, setTab] = useState("to_ship");
   const [loading, setLoading] = useState(false);
+  const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [error, setError] = useState("");
   const [allOrders, setAllOrders] = useState([]);
   const [queried, setQueried] = useState(false);
+  const [lookupMode, setLookupMode] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [detailOrder, setDetailOrder] = useState(null);
-  const [searchInput, setSearchInput] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-
-  useEffect(() => {
-    const t = setTimeout(() => setSearchQuery(searchInput.trim().toLowerCase()), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(t);
-  }, [searchInput]);
+  const [invoiceInput, setInvoiceInput] = useState("");
 
   const load = useCallback(async () => {
     if (!shopId) {
@@ -118,6 +99,7 @@ const DgsTiktokOrdersPage = () => {
     }
     setLoading(true);
     setError("");
+    setLookupMode(false);
     try {
       const res = await getDgsTiktokOrders({
         shop_id: shopId,
@@ -144,6 +126,38 @@ const DgsTiktokOrdersPage = () => {
     }
   }, [shopId, from, to]);
 
+  const findInvoice = useCallback(async () => {
+    const orderId = invoiceInput.trim();
+    if (!shopId) {
+      setError("Pilih shop TikTok dulu");
+      return;
+    }
+    if (!orderId) {
+      setError("Masukkan Order ID / invoice");
+      return;
+    }
+    setInvoiceLoading(true);
+    setError("");
+    try {
+      const res = await getDgsTiktokOrderDetail({ shop_id: shopId, order_id: orderId });
+      if (!isSuccess(res) || !res.data?.order) {
+        setError(res?.responseMessage || "Invoice tidak ditemukan");
+        return;
+      }
+      const order = res.data.order;
+      setAllOrders([order]);
+      setLookupMode(true);
+      setQueried(true);
+      setTab("all");
+      setPage(1);
+      setDetailOrder(order);
+    } catch (e) {
+      setError(errMsg(e) || "Gagal mencari invoice");
+    } finally {
+      setInvoiceLoading(false);
+    }
+  }, [shopId, invoiceInput]);
+
   const tabCounts = useMemo(() => {
     const out = {};
     ORDER_TABS.forEach((t) => {
@@ -154,14 +168,12 @@ const DgsTiktokOrdersPage = () => {
 
   const filtered = useMemo(() => {
     const active = ORDER_TABS.find((t) => t.key === tab) || ORDER_TABS[0];
-    return allOrders
-      .filter((o) => active.match(orderStatus(o)))
-      .filter((o) => orderMatchesSearch(o, searchQuery));
-  }, [allOrders, tab, searchQuery]);
+    return allOrders.filter((o) => active.match(orderStatus(o)));
+  }, [allOrders, tab]);
 
   useEffect(() => {
     setPage(1);
-  }, [tab, pageSize, searchQuery]);
+  }, [tab, pageSize]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize) || 1);
   const safePage = Math.min(page, totalPages);
@@ -171,16 +183,15 @@ const DgsTiktokOrdersPage = () => {
   }, [filtered, safePage, pageSize]);
 
   const rangeLabel = useMemo(() => {
-    if (!queried) return "Belum ada data. Pilih periode lalu Cari.";
-    if (!filtered.length) {
-      return searchQuery
-        ? "Tidak ada pesanan yang cocok dengan pencarian."
-        : "Tidak ada pesanan pada status ini.";
-    }
+    if (!queried) return "Belum ada data. Cari periode atau masukkan Order ID.";
+    if (!filtered.length) return "Tidak ada pesanan pada status ini.";
     const start = (safePage - 1) * pageSize + 1;
     const end = Math.min(safePage * pageSize, filtered.length);
-    return `Menampilkan ${start.toLocaleString("id-ID")}–${end.toLocaleString("id-ID")} dari ${filtered.length.toLocaleString("id-ID")} pesanan`;
-  }, [queried, filtered.length, safePage, pageSize, searchQuery]);
+    const base = `Menampilkan ${start.toLocaleString("id-ID")}–${end.toLocaleString("id-ID")} dari ${filtered.length.toLocaleString("id-ID")} pesanan`;
+    return lookupMode ? `${base} (hasil invoice)` : base;
+  }, [queried, filtered.length, safePage, pageSize, lookupMode]);
+
+  const busy = loading || invoiceLoading;
 
   return (
     <AccessGuard moduleCodes={["DGS_PRASALES", "DGS_DASH"]} permission="VIEW">
@@ -208,20 +219,32 @@ const DgsTiktokOrdersPage = () => {
                 />
               </div>
               <div className="reg-ar-f-item dgs-tt-order-search">
-                <label>Pencarian</label>
+                <label>Order ID / invoice</label>
                 <input
                   type="search"
                   className="form-control form-control-sm reg-ar-ctl"
-                  placeholder="Cari order ID / SKU / nama produk"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  disabled={!queried}
+                  placeholder="Contoh: 5768… (tanpa Cari periode)"
+                  value={invoiceInput}
+                  onChange={(e) => setInvoiceInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      findInvoice();
+                    }
+                  }}
+                  disabled={busy || !shopId}
                 />
               </div>
-              <div className="reg-ar-f-item" style={{ alignSelf: "flex-end" }}>
-                <ScBtn onClick={load} disabled={loading || !shopId}>
-                  <Icon name="search" /> {loading ? "Memuat…" : "Cari"}
-                </ScBtn>
+              <div className="reg-ar-f-item dgs-tt-fin-actions">
+                <label className="dgs-tt-fin-actions__spacer">&nbsp;</label>
+                <div className="dgs-tt-fin-actions__row">
+                  <ScBtn variant="soft" onClick={findInvoice} disabled={busy || !shopId}>
+                    <Icon name="search" /> {invoiceLoading ? "Mencari…" : "Cari invoice"}
+                  </ScBtn>
+                  <ScBtn onClick={load} disabled={busy || !shopId}>
+                    <Icon name="reload" /> {loading ? "Memuat…" : "Cari periode"}
+                  </ScBtn>
+                </div>
               </div>
             </div>
 
@@ -250,23 +273,22 @@ const DgsTiktokOrdersPage = () => {
             </div>
 
             {error ? <ScError message={error} /> : null}
-            {loading ? <ScSkeletonBlock style={{ height: 180 }} /> : null}
+            {busy ? <ScSkeletonBlock style={{ height: 180 }} /> : null}
 
-            {!loading && !error && queried && filtered.length === 0 ? (
+            {!busy && !error && queried && filtered.length === 0 ? (
               <ScEmptyState
                 title="Belum ada data"
-                hint={
-                  searchQuery
-                    ? "Tidak ada pesanan yang cocok dengan pencarian."
-                    : "Tidak ada pesanan pada status ini untuk periode yang dipilih."
-                }
+                hint="Tidak ada pesanan pada status ini untuk hasil saat ini."
               />
             ) : null}
-            {!loading && !error && !queried ? (
-              <ScEmptyState title="Belum dicari" hint="Pilih shop & periode, lalu Cari." />
+            {!busy && !error && !queried ? (
+              <ScEmptyState
+                title="Belum dicari"
+                hint="Masukkan Order ID lalu Cari invoice, atau pilih periode lalu Cari periode."
+              />
             ) : null}
 
-            {!loading && pageRows.length > 0 ? (
+            {!busy && pageRows.length > 0 ? (
               <div className="dgs-tt-table-shell">
                 <div className="dgs-table-wrap dgs-tt-table-wrap">
                   <table className="dgs-table dgs-tt-orders-table">
