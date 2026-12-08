@@ -52,3 +52,17 @@ export const getDgsShopeeEscrow = (orderSn) =>
   api.get(`${base}/shopee/escrow`, { params: { order_sn: orderSn }, timeout: 60000 });
 export const getDgsShopeeItems = (params = {}) =>
   api.get(`${base}/shopee/items`, { params, timeout: 120000 });
+
+/** TikTok Shop Open API proxy */
+export const getDgsTiktokTokenStatus = () => api.get(`${base}/tiktok/token-status`);
+export const exchangeDgsTiktokAuth = (code) =>
+  api.post(`${base}/tiktok/auth/exchange`, { code }, { timeout: 60000 });
+export const getDgsTiktokShops = () => api.get(`${base}/tiktok/shops`);
+export const getDgsTiktokOrders = (params = {}) =>
+  api.get(`${base}/tiktok/orders`, { params, timeout: 120000 });
+export const getDgsTiktokItems = (params = {}) =>
+  api.get(`${base}/tiktok/items`, { params, timeout: 120000 });
+export const getDgsTiktokReturns = (params = {}) =>
+  api.get(`${base}/tiktok/returns`, { params, timeout: 120000 });
+export const getDgsTiktokSettlement = (params = {}) =>
+  api.get(`${base}/tiktok/settlement`, { params, timeout: 60000 });

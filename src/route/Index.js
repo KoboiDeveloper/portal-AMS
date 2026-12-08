@@ -375,7 +375,10 @@ import DgsGudangReturPage from "../pages/admin/dgs/DgsGudangReturPage";
 import DgsPrasalesPage from "../pages/admin/dgs/DgsPrasalesPage";
 import DgsProductAnalysisPage from "../pages/admin/dgs/DgsProductAnalysisPage";
 import DgsKomisiSettingPage from "../pages/admin/dgs/DgsKomisiSettingPage";
-import DgsShopeePlaceholderPage from "../pages/admin/dgs/DgsShopeePlaceholderPage";
+import DgsTiktokOrdersPage from "../pages/admin/dgs/DgsTiktokOrdersPage";
+import DgsTiktokProductsPage from "../pages/admin/dgs/DgsTiktokProductsPage";
+import DgsTiktokSalesPage from "../pages/admin/dgs/DgsTiktokSalesPage";
+import DgsTiktokReturnsPage from "../pages/admin/dgs/DgsTiktokReturnsPage";
 import DgsShopeeOrdersPage from "../pages/admin/dgs/DgsShopeeOrdersPage";
 import DgsShopeeReturnsPage from "../pages/admin/dgs/DgsShopeeReturnsPage";
 import DgsShopeeSalesPage from "../pages/admin/dgs/DgsShopeeSalesPage";
@@ -843,10 +846,10 @@ const Router = () => {
             <Route path="shopee/barang" element={<DgsShopeeProductsPage />} />
             <Route path="shopee/penjualan" element={<DgsShopeeSalesPage />} />
             <Route path="shopee/retur" element={<DgsShopeeReturnsPage />} />
-            <Route path="tiktok/pesanan" element={<DgsShopeePlaceholderPage />} />
-            <Route path="tiktok/barang" element={<DgsShopeePlaceholderPage />} />
-            <Route path="tiktok/penjualan" element={<DgsShopeePlaceholderPage />} />
-            <Route path="tiktok/retur" element={<DgsShopeePlaceholderPage />} />
+            <Route path="tiktok/pesanan" element={<DgsTiktokOrdersPage />} />
+            <Route path="tiktok/barang" element={<DgsTiktokProductsPage />} />
+            <Route path="tiktok/penjualan" element={<DgsTiktokSalesPage />} />
+            <Route path="tiktok/retur" element={<DgsTiktokReturnsPage />} />
           </Route>
           <Route path="dashboard" element={<Navigate to={appPath("/admin/dashboard")} replace />} />
           <Route path="profile" element={<AdminProfilePage />} />

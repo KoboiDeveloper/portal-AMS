@@ -15,7 +15,7 @@ import { Icon, RSelect } from "../../../components/Component";
 import AccessGuard from "../../../components/admin/AccessGuard";
 import AppDateRangePicker from "../../../components/AppDateRangePicker";
 import { PageSmoothScroll } from "../../../components/PageSmoothScroll";
-import { getDgsDashboard } from "../../../services/dgs/dgs.service";
+import { exchangeDgsTiktokAuth, getDgsDashboard } from "../../../services/dgs/dgs.service";
 import { isSuccess } from "../../../lib/response";
 import { errMsg, fmtCompact, fmtNum, monthStartYmd, pct, todayYmd } from "./dgsUtils";
 import {
@@ -25,11 +25,13 @@ import {
   ScDashboardSkeleton,
   ScEmptyState,
   ScError,
+  ScNotice,
   ScPageHeader,
 } from "./sc";
 import DgsContentShell from "./shell/DgsContentShell";
 import "../regional/reg-mp-ar-list.css";
 import "./dgs.css";
+import { toast } from "react-toastify";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
@@ -146,7 +148,46 @@ const DgsDashboardPage = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [tiktokAuthMsg, setTiktokAuthMsg] = useState("");
   const seq = useRef(0);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code") || params.get("auth_code");
+    if (!code) return undefined;
+    let alive = true;
+    setTiktokAuthMsg("Menyimpan otorisasi TikTok…");
+    exchangeDgsTiktokAuth(code)
+      .then((res) => {
+        if (!alive) return;
+        if (!isSuccess(res)) {
+          const msg = res?.responseMessage || "Gagal tukar auth code TikTok";
+          setTiktokAuthMsg(msg);
+          toast.error(msg);
+          return;
+        }
+        const n = Number(res.data?.shop_count) || 0;
+        const msg = n
+          ? `TikTok terhubung · ${n} shop tersimpan`
+          : "TikTok terhubung";
+        setTiktokAuthMsg(msg);
+        toast.success(msg);
+        const url = new URL(window.location.href);
+        url.searchParams.delete("code");
+        url.searchParams.delete("auth_code");
+        url.searchParams.delete("state");
+        window.history.replaceState({}, "", url.pathname + url.search);
+      })
+      .catch((e) => {
+        if (!alive) return;
+        const msg = e?.responseMessage || e?.message || "Gagal tukar auth code TikTok";
+        setTiktokAuthMsg(msg);
+        toast.error(msg);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const load = useCallback(
     async (refresh = false) => {
@@ -317,6 +358,11 @@ const DgsDashboardPage = () => {
               title="Beranda"
               description="Performa & yang perlu ditindaklanjuti"
             />
+            {tiktokAuthMsg ? (
+              <ScNotice tone="info" onClose={() => setTiktokAuthMsg("")}>
+                {tiktokAuthMsg}
+              </ScNotice>
+            ) : null}
 
             <div className="dgs-filters">
               <div className="reg-ar-f-item">

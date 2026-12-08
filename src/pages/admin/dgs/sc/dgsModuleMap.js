@@ -203,8 +203,7 @@ export const DGS_NAV_SECTIONS = [
     id: "tiktok",
     label: "TikTok",
     icon: "tiktok",
-    disabled: true,
-    disabledHint: "Sementara nonaktif",
+    disabled: false,
     groups: channelMenuGroups("tiktok", "/dgs/tiktok"),
   },
 ];
