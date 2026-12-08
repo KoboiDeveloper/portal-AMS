@@ -379,6 +379,7 @@ import DgsTiktokOrdersPage from "../pages/admin/dgs/DgsTiktokOrdersPage";
 import DgsTiktokProductsPage from "../pages/admin/dgs/DgsTiktokProductsPage";
 import DgsTiktokSalesPage from "../pages/admin/dgs/DgsTiktokSalesPage";
 import DgsTiktokReturnsPage from "../pages/admin/dgs/DgsTiktokReturnsPage";
+import DgsTiktokFinanceTransactionsPage from "../pages/admin/dgs/DgsTiktokFinanceTransactionsPage";
 import DgsShopeeOrdersPage from "../pages/admin/dgs/DgsShopeeOrdersPage";
 import DgsShopeeReturnsPage from "../pages/admin/dgs/DgsShopeeReturnsPage";
 import DgsShopeeSalesPage from "../pages/admin/dgs/DgsShopeeSalesPage";
@@ -849,6 +850,7 @@ const Router = () => {
             <Route path="tiktok/pesanan" element={<DgsTiktokOrdersPage />} />
             <Route path="tiktok/barang" element={<DgsTiktokProductsPage />} />
             <Route path="tiktok/penjualan" element={<DgsTiktokSalesPage />} />
+            <Route path="tiktok/keuangan/transaksi" element={<DgsTiktokFinanceTransactionsPage />} />
             <Route path="tiktok/retur" element={<DgsTiktokReturnsPage />} />
           </Route>
           <Route path="dashboard" element={<Navigate to={appPath("/admin/dashboard")} replace />} />

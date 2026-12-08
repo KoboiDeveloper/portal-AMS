@@ -152,32 +152,43 @@ const channelLeaf = (label, route) => ({
   placeholder: true,
 });
 
-const channelMenuGroups = (prefix, basePath) => [
-  {
-    id: `${prefix}-orders`,
-    label: "Pesanan",
-    icon: "orders",
-    items: [channelLeaf("Kelola pesanan", `${basePath}/pesanan`)],
-  },
-  {
-    id: `${prefix}-goods`,
-    label: "Barang",
-    icon: "product",
-    items: [channelLeaf("Daftar barang", `${basePath}/barang`)],
-  },
-  {
-    id: `${prefix}-sales`,
-    label: "Penjualan",
-    icon: "finance",
-    items: [channelLeaf("Ringkasan penjualan", `${basePath}/penjualan`)],
-  },
-  {
-    id: `${prefix}-returns`,
-    label: "Retur",
-    icon: "returns",
-    items: [channelLeaf("Daftar retur", `${basePath}/retur`)],
-  },
-];
+const channelMenuGroups = (prefix, basePath, { withFinance = false } = {}) => {
+  const groups = [
+    {
+      id: `${prefix}-orders`,
+      label: "Pesanan",
+      icon: "orders",
+      items: [channelLeaf("Kelola pesanan", `${basePath}/pesanan`)],
+    },
+    {
+      id: `${prefix}-goods`,
+      label: "Barang",
+      icon: "product",
+      items: [channelLeaf("Daftar barang", `${basePath}/barang`)],
+    },
+    {
+      id: `${prefix}-sales`,
+      label: "Penjualan",
+      icon: "finance",
+      items: [channelLeaf("Ringkasan penjualan", `${basePath}/penjualan`)],
+    },
+    {
+      id: `${prefix}-returns`,
+      label: "Retur",
+      icon: "returns",
+      items: [channelLeaf("Daftar retur", `${basePath}/retur`)],
+    },
+  ];
+  if (withFinance) {
+    groups.splice(3, 0, {
+      id: `${prefix}-keuangan`,
+      label: "Keuangan",
+      icon: "finance",
+      items: [channelLeaf("Transaksi", `${basePath}/keuangan/transaksi`)],
+    });
+  }
+  return groups;
+};
 
 /**
  * Master kiri sejajar: DGS | Shopee | TikTok → tiap master punya list menu di kanan.
@@ -204,7 +215,7 @@ export const DGS_NAV_SECTIONS = [
     label: "TikTok",
     icon: "tiktok",
     disabled: false,
-    groups: channelMenuGroups("tiktok", "/dgs/tiktok"),
+    groups: channelMenuGroups("tiktok", "/dgs/tiktok", { withFinance: true }),
   },
 ];
 

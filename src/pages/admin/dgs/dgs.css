@@ -403,6 +403,42 @@
   z-index: 20;
   box-shadow: 0 -4px 12px rgba(16, 24, 40, 0.06);
 }
+.dgs-tt-sync-msg {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  color: #0e8f7a;
+  font-weight: 600;
+}
+.dgs-tt-fin-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 14px;
+}
+.dgs-tt-fin-kpi {
+  background: #fff;
+  border: 1px solid #dbdfea;
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dgs-tt-fin-kpi span {
+  font-size: 0.75rem;
+  color: #8094ae;
+  font-weight: 600;
+}
+.dgs-tt-fin-kpi strong {
+  font-size: 1rem;
+  color: #364a63;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 900px) {
+  .dgs-tt-fin-kpis {
+    grid-template-columns: 1fr;
+  }
+}
 .dgs-tt-pager__left {
   font-size: 0.8125rem;
   color: #8094ae;

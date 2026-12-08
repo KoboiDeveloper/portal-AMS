@@ -66,3 +66,9 @@ export const getDgsTiktokReturns = (params = {}) =>
   api.get(`${base}/tiktok/returns`, { params, timeout: 120000 });
 export const getDgsTiktokSettlement = (params = {}) =>
   api.get(`${base}/tiktok/settlement`, { params, timeout: 60000 });
+export const postDgsTiktokFinanceSync = (body = {}) =>
+  api.post(`${base}/tiktok/finance/sync`, body, { timeout: 300000 });
+export const getDgsTiktokFinanceTransactions = (params = {}) =>
+  api.get(`${base}/tiktok/finance/transactions`, { params, timeout: 120000 });
+export const downloadDgsTiktokFinanceExport = (params = {}) =>
+  api.get(`${base}/tiktok/finance/export`, { params, timeout: 300000, responseType: "blob" });
