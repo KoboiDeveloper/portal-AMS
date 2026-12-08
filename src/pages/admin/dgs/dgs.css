@@ -409,6 +409,139 @@
   color: #0e8f7a;
   font-weight: 600;
 }
+.dgs-tt-fin-actions {
+  min-width: 0 !important;
+  flex: 0 0 auto;
+}
+.dgs-tt-fin-actions__spacer {
+  visibility: hidden;
+  height: 1.2em;
+  margin-bottom: 0;
+  display: block;
+}
+.dgs-tt-fin-actions__row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+.dgs-tt-fin-actions__row .sc-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.dgs-tt-thumb {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #e5e9f2;
+  display: inline-block;
+  vertical-align: middle;
+  background: #f5f6fa;
+}
+.dgs-tt-thumb--empty {
+  width: 40px;
+  height: 40px;
+}
+.dgs-tt-order-row {
+  cursor: pointer;
+}
+.dgs-tt-order-row:hover {
+  background: #f8f9fc;
+}
+.dgs-tt-od-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.dgs-tt-od-meta > div {
+  background: #f8f9fc;
+  border: 1px solid #e5e9f2;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.dgs-tt-od-meta span {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #8094ae;
+}
+.dgs-tt-od-meta strong {
+  font-size: 0.875rem;
+  color: #364a63;
+  word-break: break-word;
+}
+.dgs-tt-od-products-head {
+  margin: 4px 0 10px;
+  font-size: 0.9375rem;
+  color: #364a63;
+}
+.dgs-tt-od-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dgs-tt-od-item {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid #e5e9f2;
+  border-radius: 10px;
+  background: #fff;
+}
+.dgs-tt-od-item__thumb img,
+.dgs-tt-od-item__thumb .dgs-tt-thumb {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #e5e9f2;
+  background: #f5f6fa;
+}
+.dgs-tt-od-item__sku {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #8094ae;
+  margin-bottom: 2px;
+}
+.dgs-tt-od-item__name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #364a63;
+  line-height: 1.35;
+}
+.dgs-tt-od-item__id {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: #8094ae;
+}
+.dgs-tt-od-item__price {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: #364a63;
+}
+@media (max-width: 700px) {
+  .dgs-tt-od-meta {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dgs-tt-od-item {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .dgs-tt-od-item__price {
+    grid-column: 2;
+    text-align: left;
+  }
+}
 .dgs-tt-fin-kpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

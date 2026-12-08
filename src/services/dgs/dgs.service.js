@@ -60,6 +60,8 @@ export const exchangeDgsTiktokAuth = (code) =>
 export const getDgsTiktokShops = () => api.get(`${base}/tiktok/shops`);
 export const getDgsTiktokOrders = (params = {}) =>
   api.get(`${base}/tiktok/orders`, { params, timeout: 120000 });
+export const getDgsTiktokOrderDetail = (params = {}) =>
+  api.get(`${base}/tiktok/orders/detail`, { params, timeout: 60000 });
 export const getDgsTiktokItems = (params = {}) =>
   api.get(`${base}/tiktok/items`, { params, timeout: 120000 });
 export const getDgsTiktokReturns = (params = {}) =>

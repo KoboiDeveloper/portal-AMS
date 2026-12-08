@@ -221,23 +221,26 @@ const DgsTiktokFinanceTransactionsPage = () => {
                   }}
                 />
               </div>
-              <div className="reg-ar-f-item" style={{ alignSelf: "flex-end", display: "flex", gap: 8 }}>
-                <ScBtn
-                  onClick={() => {
-                    setPage(1);
-                    setQueried(true);
-                    load();
-                  }}
-                  disabled={loading || !shopId}
-                >
-                  <Icon name="search" /> {loading ? "Memuat…" : "Tampilkan"}
-                </ScBtn>
-                <ScBtn onClick={sync} disabled={syncing || !shopId} variant="soft">
-                  <Icon name="reload" /> {syncing ? "Menarik…" : "Tarik data"}
-                </ScBtn>
-                <ScBtn onClick={download} disabled={exporting || !shopId} variant="soft">
-                  <Icon name="download" /> {exporting ? "Mengunduh…" : "Unduh"}
-                </ScBtn>
+              <div className="reg-ar-f-item dgs-tt-fin-actions">
+                <label className="dgs-tt-fin-actions__spacer">&nbsp;</label>
+                <div className="dgs-tt-fin-actions__row">
+                  <ScBtn
+                    onClick={() => {
+                      setPage(1);
+                      setQueried(true);
+                      load();
+                    }}
+                    disabled={loading || !shopId}
+                  >
+                    <Icon name="search" /> {loading ? "Memuat…" : "Tampilkan"}
+                  </ScBtn>
+                  <ScBtn onClick={sync} disabled={syncing || !shopId} variant="soft">
+                    <Icon name="reload" /> {syncing ? "Menarik…" : "Tarik data"}
+                  </ScBtn>
+                  <ScBtn onClick={download} disabled={exporting || !shopId} variant="soft">
+                    <Icon name="download" /> {exporting ? "Mengunduh…" : "Unduh"}
+                  </ScBtn>
+                </div>
               </div>
             </div>
 

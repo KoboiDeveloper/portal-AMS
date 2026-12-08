@@ -1,0 +1,174 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Modal, ModalBody } from "reactstrap";
+import { Icon } from "../../../components/Component";
+import { getDgsTiktokOrderDetail } from "../../../services/dgs/dgs.service";
+import { isSuccess } from "../../../lib/response";
+import { errMsg, fmtNum } from "./dgsUtils";
+
+const unixToLocal = (v) => {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return "—";
+  try {
+    return new Date(n * 1000).toLocaleString("id-ID");
+  } catch {
+    return "—";
+  }
+};
+
+const lineItems = (ord) => (Array.isArray(ord?.line_items) ? ord.line_items : []);
+
+const itemQty = (it) => {
+  const q = Number(it?.quantity ?? it?.sku_quantity ?? 1);
+  return Number.isFinite(q) && q > 0 ? q : 1;
+};
+
+const itemPrice = (it) => {
+  const raw =
+    it?.sale_price ??
+    it?.sku_sale_price ??
+    it?.original_price ??
+    it?.sku_original_price ??
+    "";
+  return raw === "" || raw == null ? null : raw;
+};
+
+const DgsTiktokOrderDetailModal = ({ isOpen, shopId, order: seedOrder, onClose }) => {
+  const [order, setOrder] = useState(seedOrder || null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setOrder(seedOrder || null);
+    setError("");
+    const orderId = seedOrder?.id || seedOrder?.order_id;
+    if (!shopId || !orderId) return;
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const res = await getDgsTiktokOrderDetail({ shop_id: shopId, order_id: orderId });
+        if (cancelled) return;
+        if (!isSuccess(res)) {
+          setError(res?.responseMessage || "Gagal memuat detail pesanan");
+          return;
+        }
+        if (res.data?.order) setOrder(res.data.order);
+      } catch (e) {
+        if (!cancelled) setError(errMsg(e) || "Gagal memuat detail pesanan");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, shopId, seedOrder]);
+
+  const items = useMemo(() => lineItems(order), [order]);
+  const pay = order?.payment || {};
+  const buyer =
+    order?.buyer_email ||
+    order?.buyer_message ||
+    order?.recipient_address?.name ||
+    order?.user_id ||
+    "";
+
+  const shipping =
+    order?.delivery_option_name ||
+    order?.shipping_provider ||
+    order?.shipping_provider_name ||
+    order?.shipping_type ||
+    "";
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      toggle={onClose}
+      size="lg"
+      className="modal-dialog-centered rsd-detail-modal dgs-modal-xl"
+      contentClassName="dgs-modal-content"
+    >
+      <div className="rsd-detail-hero">
+        <div>
+          <h5 className="rsd-detail-title">Detail pesanan</h5>
+          <p className="rsd-detail-sub">
+            {order?.id || order?.order_id || "—"} · {unixToLocal(order?.create_time || order?.update_time)}
+          </p>
+        </div>
+        <button type="button" className="btn btn-icon btn-trigger" onClick={onClose} aria-label="Tutup">
+          <Icon name="cross" />
+        </button>
+      </div>
+      <ModalBody className="rsd-detail-body dgs-modal-body">
+        {error ? <div className="alert alert-danger py-2">{error}</div> : null}
+        {loading ? <div className="text-soft small mb-2">Memuat detail dari TikTok…</div> : null}
+
+        <div className="dgs-tt-od-meta">
+          <div>
+            <span>Status</span>
+            <strong>{order?.status || order?.order_status || "—"}</strong>
+          </div>
+          <div>
+            <span>Pembeli</span>
+            <strong>{buyer || "—"}</strong>
+          </div>
+          <div>
+            <span>Pengiriman</span>
+            <strong>{shipping || "—"}</strong>
+          </div>
+          <div>
+            <span>Total</span>
+            <strong>
+              {pay.currency || "IDR"} {fmtNum(pay.total_amount)}
+            </strong>
+          </div>
+        </div>
+
+        <div className="dgs-tt-od-products-head">
+          <strong>{items.length} produk</strong>
+        </div>
+        <div className="dgs-tt-od-items">
+          {items.length === 0 ? (
+            <div className="text-soft">Tidak ada line item.</div>
+          ) : (
+            items.map((it, idx) => {
+              const qty = itemQty(it);
+              const price = itemPrice(it);
+              const sku = it.seller_sku || it.sku_name || "—";
+              const skuId = it.sku_id || "";
+              return (
+                <div className="dgs-tt-od-item" key={it.id || `${it.sku_id || "sku"}-${idx}`}>
+                  <div className="dgs-tt-od-item__thumb">
+                    {it.sku_image ? (
+                      <img src={it.sku_image} alt="" />
+                    ) : (
+                      <span className="dgs-tt-thumb dgs-tt-thumb--empty" />
+                    )}
+                  </div>
+                  <div className="dgs-tt-od-item__body">
+                    <div className="dgs-tt-od-item__sku">SKU: {sku}</div>
+                    <div className="dgs-tt-od-item__name">{it.product_name || it.sku_name || "—"}</div>
+                    {skuId ? <div className="dgs-tt-od-item__id">ID SKU: {skuId}</div> : null}
+                  </div>
+                  <div className="dgs-tt-od-item__price">
+                    <strong>
+                      {price != null ? fmtNum(price) : "—"} × {qty}
+                    </strong>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </ModalBody>
+      <div className="dgs-modal-foot">
+        <button type="button" className="btn btn-dim btn-secondary" onClick={onClose}>
+          Tutup
+        </button>
+      </div>
+    </Modal>
+  );
+};
+
+export default DgsTiktokOrderDetailModal;

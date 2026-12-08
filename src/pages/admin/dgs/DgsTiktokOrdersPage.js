@@ -10,6 +10,7 @@ import { errMsg, fmtNum, monthStartYmd, todayYmd } from "./dgsUtils";
 import { ScBtn, ScEmptyState, ScError, ScPageHeader, ScSkeletonBlock } from "./sc";
 import DgsContentShell from "./shell/DgsContentShell";
 import TikTokTokenBanner from "./tiktok/TikTokTokenBanner";
+import DgsTiktokOrderDetailModal from "./DgsTiktokOrderDetailModal";
 import "../regional/reg-mp-ar-list.css";
 import "./dgs.css";
 
@@ -93,6 +94,7 @@ const DgsTiktokOrdersPage = () => {
   const [queried, setQueried] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [detailOrder, setDetailOrder] = useState(null);
 
   const load = useCallback(async () => {
     if (!shopId) {
@@ -251,7 +253,19 @@ const DgsTiktokOrdersPage = () => {
                         const pay = ord.payment || {};
                         const items = Array.isArray(ord.line_items) ? ord.line_items : [];
                         return (
-                          <tr key={ord.id || ord.order_id}>
+                          <tr
+                            key={ord.id || ord.order_id}
+                            className="dgs-tt-order-row"
+                            onClick={() => setDetailOrder(ord)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setDetailOrder(ord);
+                              }
+                            }}
+                          >
                             <td>
                               <strong>{ord.id || ord.order_id || "—"}</strong>
                             </td>
@@ -320,6 +334,12 @@ const DgsTiktokOrdersPage = () => {
               </div>
             ) : null}
           </div>
+          <DgsTiktokOrderDetailModal
+            isOpen={Boolean(detailOrder)}
+            shopId={shopId}
+            order={detailOrder}
+            onClose={() => setDetailOrder(null)}
+          />
         </Content>
       </DgsContentShell>
     </AccessGuard>
