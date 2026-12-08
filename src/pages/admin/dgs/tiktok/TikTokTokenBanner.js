@@ -5,7 +5,6 @@ import {
   getDgsTiktokTokenStatus,
 } from "../../../../services/dgs/dgs.service";
 import { isSuccess } from "../../../../lib/response";
-import { ScBtn, ScNotice } from "../sc";
 
 const selectStyles = {
   control: (base) => ({
@@ -14,8 +13,9 @@ const selectStyles = {
     height: 34,
     fontSize: "0.8125rem",
     borderColor: "var(--sc-border, #e3e5e7)",
-    borderRadius: 4,
-    minWidth: 220,
+    borderRadius: 6,
+    minWidth: 200,
+    boxShadow: "none",
   }),
   valueContainer: (base) => ({ ...base, padding: "0 8px", height: 32 }),
   indicatorsContainer: (base) => ({ ...base, height: 32 }),
@@ -93,13 +93,13 @@ const TikTokTokenBanner = ({ shopId, onShopChange }) => {
   }, [refresh, onShopChange]);
 
   if (err) {
-    return <ScNotice tone="danger">{err}</ScNotice>;
+    return <div className="dgs-tt-banner dgs-tt-banner--err">{err}</div>;
   }
   if (!info || exchanging) {
     return (
-      <ScNotice tone="info">
+      <div className="dgs-tt-banner dgs-tt-banner--info">
         {exchanging ? "Menyimpan otorisasi TikTok…" : "Memeriksa koneksi TikTok…"}
-      </ScNotice>
+      </div>
     );
   }
 
@@ -114,36 +114,31 @@ const TikTokTokenBanner = ({ shopId, onShopChange }) => {
   const selected = opts.find((o) => o.value === String(shopId || "")) || null;
 
   return (
-    <div className="dgs-shopee-token" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-      <ScNotice tone={ok ? "info" : "warn"}>
+    <div className="dgs-tt-banner">
+      <span className={`dgs-tt-banner__badge${ok ? " is-ok" : " is-warn"}`}>
         {ok
           ? `Token aktif · ${info.shop_count || shops.length} shop`
-          : `${info.status_token || "Belum terhubung"} · autentikasi TikTok diperlukan`}
-      </ScNotice>
+          : `${info.status_token || "Belum terhubung"} · autentikasi diperlukan`}
+      </span>
       {opts.length > 0 && typeof onShopChange === "function" ? (
-        <RSelect
-          styles={selectStyles}
-          options={opts}
-          value={selected}
-          placeholder="Pilih shop"
-          onChange={(o) => onShopChange(o?.value || "")}
-        />
+        <div className="dgs-tt-banner__select">
+          <RSelect
+            styles={selectStyles}
+            options={opts}
+            value={selected}
+            placeholder="Pilih shop"
+            onChange={(o) => onShopChange(o?.value || "")}
+          />
+        </div>
       ) : null}
-      {!ok && info.auth_url ? (
-        <ScBtn
-          variant="soft"
+      {info.auth_url ? (
+        <button
+          type="button"
+          className="dgs-tt-banner__btn"
           onClick={() => window.open(info.auth_url, "_blank", "noopener,noreferrer")}
         >
-          Authentikasi Shop
-        </ScBtn>
-      ) : null}
-      {ok && info.auth_url ? (
-        <ScBtn
-          variant="soft"
-          onClick={() => window.open(info.auth_url, "_blank", "noopener,noreferrer")}
-        >
-          Authorize ulang
-        </ScBtn>
+          {ok ? "Authorize ulang" : "Authentikasi Shop"}
+        </button>
       ) : null}
     </div>
   );
