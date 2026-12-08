@@ -187,7 +187,7 @@ const DgsTiktokFinanceTransactionsPage = () => {
           <div className="reg-ar-wrap dgs-dash sc-scope dgs-tt-orders-page">
             <ScPageHeader
               title="Keuangan · Transaksi"
-              description="Settlement TikTok Shop (preview dari DB + tarik & unduh detail)"
+              description="Settlement TikTok Shop — setelah update mapping, Tarik data ulang lalu Unduh Excel"
             />
             <TikTokTokenBanner shopId={shopId} onShopChange={setShopId} />
 
