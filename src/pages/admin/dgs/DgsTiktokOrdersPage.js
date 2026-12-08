@@ -150,7 +150,7 @@ const DgsTiktokOrdersPage = () => {
       setQueried(true);
       setTab("all");
       setPage(1);
-      setDetailOrder(order);
+      setDetailOrder(null);
     } catch (e) {
       setError(errMsg(e) || "Gagal mencari invoice");
     } finally {
