@@ -19,6 +19,16 @@ import "./dgs.css";
 
 const PAGE_SIZES = [20, 50, 100];
 
+const SORT_COLS = [
+  { key: "order_id", label: "ID pesanan/penyesuaian" },
+  { key: "transaction_type", label: "Jenis" },
+  { key: "order_create_unix", label: "Waktu pemesanan" },
+  { key: "settlement_unix", label: "Waktu penyelesaian" },
+  { key: "settlement_amount", label: "Penyelesaian" },
+  { key: "revenue_amount", label: "Pendapatan" },
+  { key: "fee_tax_amount", label: "Biaya" },
+];
+
 const unixToLocal = (v) => {
   const n = Number(v);
   if (!Number.isFinite(n) || n <= 0) return "—";
@@ -51,6 +61,8 @@ const DgsTiktokFinanceTransactionsPage = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [queried, setQueried] = useState(false);
+  const [sortKey, setSortKey] = useState("settlement_unix");
+  const [sortDir, setSortDir] = useState("DESC");
 
   const load = useCallback(async () => {
     if (!shopId) {
@@ -67,6 +79,8 @@ const DgsTiktokFinanceTransactionsPage = () => {
         q: q.trim() || undefined,
         page,
         page_size: pageSize,
+        sort: sortKey,
+        dir: sortDir,
       });
       if (!isSuccess(res)) {
         setError(res?.responseMessage || "Gagal memuat transaksi");
@@ -86,12 +100,12 @@ const DgsTiktokFinanceTransactionsPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [shopId, from, to, q, page, pageSize]);
+  }, [shopId, from, to, q, page, pageSize, sortKey, sortDir]);
 
   useEffect(() => {
     if (!shopId || !queried) return;
     load();
-  }, [page, pageSize]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [page, pageSize, sortKey, sortDir]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sync = async () => {
     if (!shopId) {
@@ -122,6 +136,8 @@ const DgsTiktokFinanceTransactionsPage = () => {
           q: q.trim() || undefined,
           page: 1,
           page_size: pageSize,
+          sort: sortKey,
+          dir: sortDir,
         });
         if (!isSuccess(listRes)) {
           setError(listRes?.responseMessage || "Gagal memuat transaksi");
@@ -178,6 +194,16 @@ const DgsTiktokFinanceTransactionsPage = () => {
 
   const totalPages = useMemo(() => Math.max(1, Math.ceil(total / pageSize) || 1), [total, pageSize]);
   const safePage = Math.min(page, totalPages);
+
+  const toggleSort = (key) => {
+    if (sortKey === key) {
+      setSortDir((d) => (d === "ASC" ? "DESC" : "ASC"));
+    } else {
+      setSortKey(key);
+      setSortDir(key === "order_id" || key === "transaction_type" ? "ASC" : "DESC");
+    }
+    setPage(1);
+  };
 
   return (
     <AccessGuard moduleCodes={["DGS_AR_LIST", "DGS_DASH", "DGS_PRASALES"]} permission="VIEW">
@@ -278,13 +304,23 @@ const DgsTiktokFinanceTransactionsPage = () => {
                   <table className="dgs-table dgs-tt-orders-table">
                     <thead>
                       <tr>
-                        <th>ID pesanan/penyesuaian</th>
-                        <th>Jenis</th>
-                        <th>Waktu pemesanan</th>
-                        <th>Waktu penyelesaian</th>
-                        <th>Penyelesaian</th>
-                        <th>Pendapatan</th>
-                        <th>Biaya</th>
+                        {SORT_COLS.map((c) => {
+                          const active = sortKey === c.key;
+                          return (
+                            <th key={c.key}>
+                              <button
+                                type="button"
+                                className={`dgs-tt-sort${active ? " is-active" : ""}`}
+                                onClick={() => toggleSort(c.key)}
+                              >
+                                {c.label}
+                                <span className="dgs-tt-sort__mark" aria-hidden>
+                                  {active ? (sortDir === "ASC" ? "↑" : "↓") : "↕"}
+                                </span>
+                              </button>
+                            </th>
+                          );
+                        })}
                       </tr>
                     </thead>
                     <tbody>

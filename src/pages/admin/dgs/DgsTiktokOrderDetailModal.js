@@ -32,14 +32,28 @@ const itemPrice = (it) => {
   return raw === "" || raw == null ? null : raw;
 };
 
+const itemCatalogPrice = (it, skuPrices) => {
+  const map = skuPrices || {};
+  const entry =
+    (it?.sku_id && map[String(it.sku_id)]) ||
+    (it?.seller_sku && map[String(it.seller_sku)]) ||
+    null;
+  const fromCatalog = entry?.sale_price ?? entry?.tax_exclusive_price ?? null;
+  if (fromCatalog != null && fromCatalog !== "") return fromCatalog;
+  const fallback = it?.original_price ?? it?.sku_original_price ?? null;
+  return fallback != null && fallback !== "" ? fallback : null;
+};
+
 const DgsTiktokOrderDetailModal = ({ isOpen, shopId, order: seedOrder, onClose }) => {
   const [order, setOrder] = useState(seedOrder || null);
+  const [skuPrices, setSkuPrices] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (!isOpen) return;
     setOrder(seedOrder || null);
+    setSkuPrices({});
     setError("");
     const orderId = seedOrder?.id || seedOrder?.order_id;
     if (!shopId || !orderId) return;
@@ -54,6 +68,9 @@ const DgsTiktokOrderDetailModal = ({ isOpen, shopId, order: seedOrder, onClose }
           return;
         }
         if (res.data?.order) setOrder(res.data.order);
+        if (res.data?.sku_prices && typeof res.data.sku_prices === "object") {
+          setSkuPrices(res.data.sku_prices);
+        }
       } catch (e) {
         if (!cancelled) setError(errMsg(e) || "Gagal memuat detail pesanan");
       } finally {
@@ -135,6 +152,7 @@ const DgsTiktokOrderDetailModal = ({ isOpen, shopId, order: seedOrder, onClose }
             items.map((it, idx) => {
               const qty = itemQty(it);
               const price = itemPrice(it);
+              const skuPrice = itemCatalogPrice(it, skuPrices);
               const sku = it.seller_sku || it.sku_name || "—";
               const skuId = it.sku_id || "";
               return (
@@ -151,7 +169,12 @@ const DgsTiktokOrderDetailModal = ({ isOpen, shopId, order: seedOrder, onClose }
                     <div className="dgs-tt-od-item__name">{it.product_name || it.sku_name || "—"}</div>
                     {skuId ? <div className="dgs-tt-od-item__id">ID SKU: {skuId}</div> : null}
                   </div>
+                  <div className="dgs-tt-od-item__sku-price">
+                    <span>Harga SKU</span>
+                    <strong>{skuPrice != null ? `Rp${fmtNum(skuPrice)}` : "—"}</strong>
+                  </div>
                   <div className="dgs-tt-od-item__price">
+                    <span>Harga pesanan</span>
                     <strong>
                       {price != null ? fmtNum(price) : "—"} × {qty}
                     </strong>
