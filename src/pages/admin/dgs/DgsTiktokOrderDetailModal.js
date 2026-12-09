@@ -15,6 +15,28 @@ const unixToLocal = (v) => {
   }
 };
 
+const orderHistory = (ord) => {
+  if (!ord) return [];
+  const raw = [
+    { key: "create", label: "Pembeli memesan", ts: Number(ord.create_time) || 0 },
+    { key: "paid", label: "Pesanan sudah dibayar", ts: Number(ord.paid_time) || 0 },
+    { key: "rts", label: "Pesanan siap dikirim", ts: Number(ord.rts_time) || 0 },
+    { key: "collect", label: "Paket diserahkan ke kurir", ts: Number(ord.collection_time) || 0 },
+    {
+      key: "delivered",
+      label: "Pesanan telah diterima dan ditandatangani",
+      ts: Number(ord.delivery_time) || 0,
+    },
+    {
+      key: "cancel",
+      label: ord.cancel_reason ? `Pesanan dibatalkan (${ord.cancel_reason})` : "Pesanan dibatalkan",
+      ts: Number(ord.cancel_time) || 0,
+    },
+  ].filter((e) => e.ts > 0);
+  raw.sort((a, b) => b.ts - a.ts);
+  return raw;
+};
+
 const lineItems = (ord) => (Array.isArray(ord?.line_items) ? ord.line_items : []);
 
 const itemQty = (it) => {
@@ -83,6 +105,7 @@ const DgsTiktokOrderDetailModal = ({ isOpen, shopId, order: seedOrder, onClose }
   }, [isOpen, shopId, seedOrder]);
 
   const items = useMemo(() => lineItems(order), [order]);
+  const history = useMemo(() => orderHistory(order), [order]);
   const pay = order?.payment || {};
   const buyer =
     order?.buyer_email ||
@@ -121,68 +144,94 @@ const DgsTiktokOrderDetailModal = ({ isOpen, shopId, order: seedOrder, onClose }
         {error ? <div className="alert alert-danger py-2">{error}</div> : null}
         {loading ? <div className="text-soft small mb-2">Memuat detail dari TikTok…</div> : null}
 
-        <div className="dgs-tt-od-meta">
-          <div>
-            <span>Status</span>
-            <strong>{order?.status || order?.order_status || "—"}</strong>
-          </div>
-          <div>
-            <span>Pembeli</span>
-            <strong>{buyer || "—"}</strong>
-          </div>
-          <div>
-            <span>Pengiriman</span>
-            <strong>{shipping || "—"}</strong>
-          </div>
-          <div>
-            <span>Total</span>
-            <strong>
-              {pay.currency || "IDR"} {fmtNum(pay.total_amount)}
-            </strong>
-          </div>
-        </div>
+        <div className="dgs-tt-od-layout">
+          <div className="dgs-tt-od-main">
+            <div className="dgs-tt-od-meta">
+              <div>
+                <span>Status</span>
+                <strong>{order?.status || order?.order_status || "—"}</strong>
+              </div>
+              <div>
+                <span>Pembeli</span>
+                <strong>{buyer || "—"}</strong>
+              </div>
+              <div>
+                <span>Pengiriman</span>
+                <strong>{shipping || "—"}</strong>
+              </div>
+              <div>
+                <span>Total</span>
+                <strong>
+                  {pay.currency || "IDR"} {fmtNum(pay.total_amount)}
+                </strong>
+              </div>
+            </div>
 
-        <div className="dgs-tt-od-products-head">
-          <strong>{items.length} produk</strong>
-        </div>
-        <div className="dgs-tt-od-items">
-          {items.length === 0 ? (
-            <div className="text-soft">Tidak ada line item.</div>
-          ) : (
-            items.map((it, idx) => {
-              const qty = itemQty(it);
-              const price = itemPrice(it);
-              const skuPrice = itemCatalogPrice(it, skuPrices);
-              const sku = it.seller_sku || it.sku_name || "—";
-              const skuId = it.sku_id || "";
-              return (
-                <div className="dgs-tt-od-item" key={it.id || `${it.sku_id || "sku"}-${idx}`}>
-                  <div className="dgs-tt-od-item__thumb">
-                    {it.sku_image ? (
-                      <img src={it.sku_image} alt="" />
-                    ) : (
-                      <span className="dgs-tt-thumb dgs-tt-thumb--empty" />
-                    )}
-                  </div>
-                  <div className="dgs-tt-od-item__body">
-                    <div className="dgs-tt-od-item__sku">SKU: {sku}</div>
-                    <div className="dgs-tt-od-item__name">{it.product_name || it.sku_name || "—"}</div>
-                    {skuId ? <div className="dgs-tt-od-item__id">ID SKU: {skuId}</div> : null}
-                  </div>
-                  <div className="dgs-tt-od-item__sku-price">
-                    <span>Harga SKU</span>
-                    <strong>{skuPrice != null ? `Rp${fmtNum(skuPrice)}` : "—"}</strong>
-                  </div>
-                  <div className="dgs-tt-od-item__price">
-                    <span>Harga pesanan</span>
-                    <strong>
-                      {price != null ? fmtNum(price) : "—"} × {qty}
-                    </strong>
-                  </div>
-                </div>
-              );
-            })
-          )}
+            <div className="dgs-tt-od-products-head">
+              <strong>{items.length} produk</strong>
+            </div>
+            <div className="dgs-tt-od-items">
+              {items.length === 0 ? (
+                <div className="text-soft">Tidak ada line item.</div>
+              ) : (
+                items.map((it, idx) => {
+                  const qty = itemQty(it);
+                  const price = itemPrice(it);
+                  const skuPrice = itemCatalogPrice(it, skuPrices);
+                  const sku = it.seller_sku || it.sku_name || "—";
+                  const skuId = it.sku_id || "";
+                  return (
+                    <div className="dgs-tt-od-item" key={it.id || `${it.sku_id || "sku"}-${idx}`}>
+                      <div className="dgs-tt-od-item__thumb">
+                        {it.sku_image ? (
+                          <img src={it.sku_image} alt="" />
+                        ) : (
+                          <span className="dgs-tt-thumb dgs-tt-thumb--empty" />
+                        )}
+                      </div>
+                      <div className="dgs-tt-od-item__body">
+                        <div className="dgs-tt-od-item__sku">SKU: {sku}</div>
+                        <div className="dgs-tt-od-item__name">{it.product_name || it.sku_name || "—"}</div>
+                        {skuId ? <div className="dgs-tt-od-item__id">ID SKU: {skuId}</div> : null}
+                      </div>
+                      <div className="dgs-tt-od-item__sku-price">
+                        <span>Harga SKU</span>
+                        <strong>{skuPrice != null ? `Rp${fmtNum(skuPrice)}` : "—"}</strong>
+                      </div>
+                      <div className="dgs-tt-od-item__price">
+                        <span>Harga pesanan</span>
+                        <strong>
+                          {price != null ? fmtNum(price) : "—"} × {qty}
+                        </strong>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          <aside className="dgs-tt-od-history">
+            <h6 className="dgs-tt-od-history__title">Riwayat pesanan</h6>
+            {history.length === 0 ? (
+              <div className="text-soft small">Belum ada riwayat waktu.</div>
+            ) : (
+              <ol className="dgs-tt-od-timeline">
+                {history.map((h, idx) => (
+                  <li
+                    key={h.key}
+                    className={`dgs-tt-od-timeline__item${idx === 0 ? " is-latest" : ""}`}
+                  >
+                    <span className="dgs-tt-od-timeline__dot" aria-hidden="true" />
+                    <div className="dgs-tt-od-timeline__body">
+                      <div className="dgs-tt-od-timeline__label">{h.label}</div>
+                      <div className="dgs-tt-od-timeline__time">{unixToLocal(h.ts)}</div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </aside>
         </div>
       </ModalBody>
       <div className="dgs-modal-foot">

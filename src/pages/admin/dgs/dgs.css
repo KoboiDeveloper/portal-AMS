@@ -838,6 +838,81 @@
 .dgs-tt-od-item__sku-price strong {
   color: #0e8f7a;
 }
+.dgs-tt-od-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 20px;
+  align-items: start;
+}
+.dgs-tt-od-main {
+  min-width: 0;
+}
+.dgs-tt-od-history {
+  background: #f8f9fc;
+  border: 1px solid #e5e9f2;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.dgs-tt-od-history__title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #364a63;
+  margin: 0 0 14px;
+}
+.dgs-tt-od-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dgs-tt-od-timeline__item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+.dgs-tt-od-timeline__item:last-child {
+  padding-bottom: 0;
+}
+.dgs-tt-od-timeline__item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 14px;
+  bottom: 0;
+  width: 1px;
+  background: #dbdfea;
+}
+.dgs-tt-od-timeline__dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: #c5cedd;
+  margin-top: 4px;
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 1;
+}
+.dgs-tt-od-timeline__item.is-latest .dgs-tt-od-timeline__dot {
+  background: #fff;
+  border: 2px solid #364a63;
+}
+.dgs-tt-od-timeline__label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #364a63;
+  line-height: 1.35;
+}
+.dgs-tt-od-timeline__time {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: #8094ae;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 960px) {
+  .dgs-tt-od-layout {
+    grid-template-columns: 1fr;
+  }
+}
 @media (max-width: 700px) {
   .dgs-tt-od-meta {
     grid-template-columns: 1fr 1fr;
