@@ -198,7 +198,7 @@ const buildKonsinyasiWorkbook = async (source) => {
 const buildManPowerWorkbook = async (source) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Sales Man Power");
-  const headers = ["NO", "ID_STORE", "TANGGAL", "ID_SALES", "NAMA_SALES", "BRAND", "STYLE", "QTY", "NET"];
+  const headers = ["NO", "ID_STORE", "TANGGAL", "ID_SALES", "NAMA_SALES", "BRAND", "STYLE", "QTY", "NET", "BULAN"];
   const headerRow = ws.addRow(headers);
   headerRow.font = { bold: true };
   headerRow.eachCell((cell) => {
@@ -216,6 +216,7 @@ const buildManPowerWorkbook = async (source) => {
       r.STYLE || "",
       Number(r.QTY || 0),
       Number(r.NET || 0),
+      String(r.TANGGAL || "").slice(0, 7),
     ]);
     row.getCell(8).numFmt = moneyFmt;
     row.getCell(9).numFmt = moneyFmt;
@@ -231,6 +232,7 @@ const buildManPowerWorkbook = async (source) => {
     "TOTAL",
     { formula: `SUM(H2:H${lastData})` },
     { formula: `SUM(I2:I${lastData})` },
+    "",
   ]);
   total.font = { bold: true };
   total.getCell(8).numFmt = moneyFmt;
@@ -245,7 +247,93 @@ const buildManPowerWorkbook = async (source) => {
     { width: 24 },
     { width: 10 },
     { width: 16 },
+    { width: 10 },
   ];
+
+  wb.calcProperties.fullCalcOnLoad = true;
+
+  const ach = wb.addWorksheet("Achievement");
+  ach.getCell("A1").value = "Target NET / bulan";
+  ach.getCell("B1").value = 10000000;
+  ach.getCell("B1").numFmt = moneyFmt;
+  ach.getCell("A2").value = "Persen bonus";
+  ach.getCell("B2").value = 0.03;
+  ach.getCell("B2").numFmt = "0%";
+  ach.getCell("A1").font = { bold: true };
+  ach.getCell("A2").font = { bold: true };
+  ["B1", "B2"].forEach((addr) => {
+    ach.getCell(addr).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF9DB" } };
+  });
+
+  const achHeaders = ["NO", "BULAN", "ID_STORE", "ID_SALES", "NAMA_SALES", "QTY", "TOTAL NET", "STATUS", "BONUS"];
+  const achHeaderRow = ach.getRow(4);
+  achHeaders.forEach((h, idx) => {
+    achHeaderRow.getCell(idx + 1).value = h;
+  });
+  achHeaderRow.font = { bold: true };
+  achHeaderRow.eachCell((cell) => {
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD6E6F5" } };
+    cell.alignment = { horizontal: "center" };
+  });
+
+  const keyMap = new Map();
+  source.forEach((r) => {
+    const nik = String(r.ID_SALES || "").trim();
+    if (!nik) return;
+    const bulan = String(r.TANGGAL || "").slice(0, 7);
+    const store = String(r.ID_STORE || "").trim();
+    const key = `${bulan}|${store}|${nik}`;
+    if (!keyMap.has(key)) {
+      keyMap.set(key, { bulan, store, nik, nama: String(r.NAMA_SALES || "") });
+    } else if (!keyMap.get(key).nama && r.NAMA_SALES) {
+      keyMap.get(key).nama = String(r.NAMA_SALES);
+    }
+  });
+  const achKeys = [...keyMap.values()].sort(
+    (a, b) => a.bulan.localeCompare(b.bulan) || a.store.localeCompare(b.store) || a.nik.localeCompare(b.nik)
+  );
+
+  const smRange = (col) => `'Sales Man Power'!$${col}$2:$${col}$${lastData}`;
+  const sumByKey = (col, r) =>
+    `SUMIFS(${smRange(col)},${smRange("J")},$B${r}&"*",${smRange("B")},$C${r},${smRange("D")},$D${r})`;
+
+  achKeys.forEach((k, i) => {
+    const r = 5 + i;
+    ach.getCell(`A${r}`).value = i + 1;
+    ach.getCell(`B${r}`).value = k.bulan;
+    ach.getCell(`C${r}`).value = k.store;
+    ach.getCell(`D${r}`).value = k.nik;
+    ach.getCell(`E${r}`).value = k.nama;
+    ach.getCell(`F${r}`).value = { formula: sumByKey("H", r) };
+    ach.getCell(`G${r}`).value = { formula: sumByKey("I", r) };
+    ach.getCell(`G${r}`).numFmt = moneyFmt;
+    ach.getCell(`H${r}`).value = { formula: `IF(G${r}>=$B$1,"TERCAPAI","BELUM")` };
+    ach.getCell(`I${r}`).value = { formula: `IF(G${r}>=$B$1,G${r}*$B$2,0)` };
+    ach.getCell(`I${r}`).numFmt = moneyFmt;
+  });
+
+  const achLast = 4 + achKeys.length;
+  const achTotal = achLast + 1;
+  ach.getCell(`E${achTotal}`).value = "TOTAL";
+  ach.getCell(`F${achTotal}`).value = { formula: achKeys.length ? `SUM(F5:F${achLast})` : "0" };
+  ach.getCell(`G${achTotal}`).value = { formula: achKeys.length ? `SUM(G5:G${achLast})` : "0" };
+  ach.getCell(`G${achTotal}`).numFmt = moneyFmt;
+  ach.getCell(`I${achTotal}`).value = { formula: achKeys.length ? `SUM(I5:I${achLast})` : "0" };
+  ach.getCell(`I${achTotal}`).numFmt = moneyFmt;
+  ach.getRow(achTotal).font = { bold: true };
+
+  ach.columns = [
+    { width: 20 },
+    { width: 12 },
+    { width: 12 },
+    { width: 14 },
+    { width: 28 },
+    { width: 10 },
+    { width: 16 },
+    { width: 12 },
+    { width: 16 },
+  ];
+
   return wb.xlsx.writeBuffer();
 };
 
