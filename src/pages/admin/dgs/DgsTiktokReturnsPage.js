@@ -363,7 +363,18 @@ const DgsTiktokReturnsPage = () => {
             {!busy && pageRows.length > 0 ? (
               <div className="dgs-tt-table-shell">
                 <div className="dgs-table-wrap dgs-tt-table-wrap">
-                  <table className="dgs-table dgs-tt-orders-table">
+                  <table className="dgs-table dgs-tt-orders-table dgs-tt-ret-table">
+                    <colgroup>
+                      <col style={{ width: "15%" }} />
+                      <col style={{ width: "9%" }} />
+                      <col style={{ width: "8%" }} />
+                      <col style={{ width: "13%" }} />
+                      <col style={{ width: "13%" }} />
+                      <col style={{ width: "10%" }} />
+                      <col style={{ width: "9%" }} />
+                      <col style={{ width: "11%" }} />
+                      <col style={{ width: "12%" }} />
+                    </colgroup>
                     <thead>
                       <tr>
                         <th>Return / Order ID</th>
@@ -423,7 +434,11 @@ const DgsTiktokReturnsPage = () => {
                               )}
                             </td>
                             <td>
-                              {r.return_tracking_number ? <code>{r.return_tracking_number}</code> : "—"}
+                              {r.return_tracking_number ? (
+                                <span className="dgs-tt-ret-track">{r.return_tracking_number}</span>
+                              ) : (
+                                "—"
+                              )}
                               {r.return_provider_name ? (
                                 <div className="text-soft small">{r.return_provider_name}</div>
                               ) : null}

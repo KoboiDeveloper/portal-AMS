@@ -27,8 +27,9 @@ const productThumb = (p) => {
   const first = imgs[0];
   if (!first) return "";
   if (typeof first === "string") return first;
+  const thumbs = Array.isArray(first?.thumb_urls) ? first.thumb_urls : [];
   const urls = Array.isArray(first?.urls) ? first.urls : Array.isArray(first?.url_list) ? first.url_list : [];
-  return urls[0] || first?.url || first?.thumb_url || "";
+  return thumbs[0] || urls[0] || first?.url || first?.thumb_url || "";
 };
 
 const skuList = (p) => (Array.isArray(p?.skus) ? p.skus : []);
@@ -131,7 +132,7 @@ const DgsTiktokProductsPage = () => {
       try {
         const res = await getDgsTiktokItems({
           shop_id: shopId,
-          page_size: 50,
+          page_size: 20,
           status: apiStatus,
           ...(token ? { page_token: token } : {}),
         });
@@ -249,13 +250,11 @@ const DgsTiktokProductsPage = () => {
                   <table className="dgs-table dgs-tt-products-table">
                     <thead>
                       <tr>
-                        <th className="dgs-tt-prod-col-check" />
                         <th className="dgs-tt-prod-col-product">Produk</th>
                         <th className="dgs-tt-prod-col-perf">Performa</th>
                         <th className="dgs-tt-prod-col-status">Status</th>
                         <th className="dgs-tt-prod-col-stock">Stok</th>
                         <th className="dgs-tt-prod-col-price">Harga jual</th>
-                        <th className="dgs-tt-prod-col-act">Tindakan</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -275,9 +274,6 @@ const DgsTiktokProductsPage = () => {
                         return (
                           <React.Fragment key={id}>
                             <tr className="dgs-tt-prod-row">
-                              <td className="dgs-tt-prod-col-check">
-                                <input type="checkbox" aria-label={`Pilih ${p.title || id}`} disabled />
-                              </td>
                               <td className="dgs-tt-prod-col-product">
                                 <div className="dgs-tt-prod-main">
                                   {thumb ? (
@@ -318,21 +314,10 @@ const DgsTiktokProductsPage = () => {
                                     : `${fmtRp(price.min)} – ${fmtRp(price.max)}`
                                   : "—"}
                               </td>
-                              <td className="dgs-tt-prod-col-act">
-                                <div className="dgs-tt-prod-acts">
-                                  <button type="button" className="btn btn-icon btn-trigger" aria-label="Detail" disabled>
-                                    <Icon name="edit" />
-                                  </button>
-                                  <button type="button" className="btn btn-icon btn-trigger" aria-label="Lainnya" disabled>
-                                    <Icon name="more-h" />
-                                  </button>
-                                </div>
-                              </td>
                             </tr>
                             {skus.length > 0 ? (
                               <tr className="dgs-tt-prod-sku-toggle-row">
-                                <td />
-                                <td colSpan={6}>
+                                <td colSpan={5}>
                                   <button
                                     type="button"
                                     className="dgs-tt-prod-sku-toggle"
@@ -347,7 +332,6 @@ const DgsTiktokProductsPage = () => {
                             {open
                               ? skus.map((sku, idx) => (
                                   <tr key={sku.id || `${id}-sku-${idx}`} className="dgs-tt-prod-sku-row">
-                                    <td />
                                     <td className="dgs-tt-prod-col-product">
                                       <div className="dgs-tt-prod-sku">
                                         <span className="dgs-tt-prod-sku__code">
@@ -362,7 +346,6 @@ const DgsTiktokProductsPage = () => {
                                     <td />
                                     <td className="dgs-tt-prod-col-stock">{fmtNum(skuStock(sku))}</td>
                                     <td className="dgs-tt-prod-col-price">{fmtRp(skuPrice(sku))}</td>
-                                    <td />
                                   </tr>
                                 ))
                               : null}
