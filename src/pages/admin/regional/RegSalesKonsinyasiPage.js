@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ExcelJS from "exceljs";
+import { DropdownItem, DropdownMenu, DropdownToggle, UncontrolledDropdown } from "reactstrap";
 import Head from "../../../layout/head/Head";
 import Content from "../../../layout/content/Content";
 import {
@@ -9,7 +10,6 @@ import {
   BlockHead,
   BlockHeadContent,
   BlockTitle,
-  Button,
   Icon,
   RSelect,
 } from "../../../components/Component";
@@ -17,7 +17,7 @@ import AccessGuard from "../../../components/admin/AccessGuard";
 import ErrorState from "../../../components/admin/common/ErrorState";
 import AppDateRangePicker from "../../../components/AppDateRangePicker";
 import { PageSmoothScroll } from "../../../components/PageSmoothScroll";
-import { createRegionalService } from "../../../services/regional/regional.service";
+import { createRegionalService, regionalLookupOptions } from "../../../services/regional/regional.service";
 import { extractRows, isSuccess } from "../../../lib/response";
 import { saveXlsxFile } from "../../../lib/exportStyledXlsx";
 import { RivStickyThead } from "./RivStickyThead";
@@ -195,31 +195,127 @@ const buildKonsinyasiWorkbook = async (source) => {
   return wb.xlsx.writeBuffer();
 };
 
+const buildManPowerWorkbook = async (source) => {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("Sales Man Power");
+  const headers = ["NO", "ID_STORE", "TANGGAL", "ID_SALES", "NAMA_SALES", "BRAND", "STYLE", "QTY", "NET"];
+  const headerRow = ws.addRow(headers);
+  headerRow.font = { bold: true };
+  headerRow.eachCell((cell) => {
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD6E6F5" } };
+    cell.alignment = { horizontal: "center" };
+  });
+  source.forEach((r, i) => {
+    const row = ws.addRow([
+      i + 1,
+      r.ID_STORE || "",
+      r.TANGGAL || "",
+      r.ID_SALES || "",
+      r.NAMA_SALES || "",
+      String(r.BRAND || "").toUpperCase(),
+      r.STYLE || "",
+      Number(r.QTY || 0),
+      Number(r.NET || 0),
+    ]);
+    row.getCell(8).numFmt = moneyFmt;
+    row.getCell(9).numFmt = moneyFmt;
+  });
+  const lastData = source.length + 1;
+  const total = ws.addRow([
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "TOTAL",
+    { formula: `SUM(H2:H${lastData})` },
+    { formula: `SUM(I2:I${lastData})` },
+  ]);
+  total.font = { bold: true };
+  total.getCell(8).numFmt = moneyFmt;
+  total.getCell(9).numFmt = moneyFmt;
+  ws.columns = [
+    { width: 8 },
+    { width: 12 },
+    { width: 14 },
+    { width: 14 },
+    { width: 28 },
+    { width: 14 },
+    { width: 24 },
+    { width: 10 },
+    { width: 16 },
+  ];
+  return wb.xlsx.writeBuffer();
+};
+
 const COLUMNS = [
-  { key: "NO", label: "No", width: 48 },
+  { key: "NO", label: "No", width: 48, sortable: false },
   { key: "BillCode", label: "BILLING CODE" },
   { key: "Tanggal_Transaksi", label: "DATE", date: true },
   { key: "ID_STORE", label: "STORE" },
   { key: "BRAND", label: "BRAND" },
   { key: "PLU", label: "PLU" },
   { key: "ARTICLE", label: "ARTICLE" },
+  { key: "STYLE", label: "STYLE" },
   { key: "DESKRIPSI", label: "DESC" },
   { key: "Net", label: "NET", num: true },
 ];
+
+const compareRows = (a, b, key, dir) => {
+  const mult = dir === "asc" ? 1 : -1;
+  if (key === "Net") {
+    return (Number(a.Net || 0) - Number(b.Net || 0)) * mult;
+  }
+  const va = String(a[key] ?? "").trim();
+  const vb = String(b[key] ?? "").trim();
+  return va.localeCompare(vb, "id-ID", { numeric: true, sensitivity: "base" }) * mult;
+};
 
 const RegSalesKonsinyasiPage = () => {
   const tableRef = useRef(null);
   const [sm, setSm] = useState(false);
   const [fromDate, setFromDate] = useState(monthStartYmd());
   const [toDate, setToDate] = useState(todayYmd());
-  const [brandId, setBrandId] = useState("YORS");
+  const [brandId, setBrandId] = useState("ALL");
+  const [storeId, setStoreId] = useState("ALL");
+  const [storeOpts, setStoreOpts] = useState([ALL_OPT]);
   const [activeBrand, setActiveBrand] = useState("");
+  const [sortKey, setSortKey] = useState("Tanggal_Transaksi");
+  const [sortDir, setSortDir] = useState("desc");
   const [rows, setRows] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportBrands, setExportBrands] = useState([ALL_OPT]);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const opts = await regionalLookupOptions("store", { parentId: "" });
+      if (cancelled) return;
+      const clean = (opts || []).filter(
+        (o) =>
+          o?.value &&
+          String(o.value).toUpperCase() !== "ALL" &&
+          !HIDDEN_STORES.has(String(o.value).toUpperCase())
+      );
+      setStoreOpts([ALL_OPT, ...clean]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const toggleSort = (key) => {
+    if (sortKey === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir(key === "Net" || key === "Tanggal_Transaksi" ? "desc" : "asc");
+    }
+  };
 
   const load = useCallback(async () => {
     if (!brandId) {
@@ -239,7 +335,7 @@ const RegSalesKonsinyasiPage = () => {
         from_date: fromDate,
         to_date: toDate,
         id_brand: brandId,
-        id_store: "ALL",
+        id_store: storeId || "ALL",
       });
       if (!isSuccess(res)) {
         setError(res?.responseMessage || "Gagal memuat");
@@ -259,6 +355,7 @@ const RegSalesKonsinyasiPage = () => {
             BRAND: String(cellOf(r, "BRAND") || brandId || "").toUpperCase(),
             PLU: cellOf(r, "PLU") ?? "",
             ARTICLE: cellOf(r, "ARTICLE") ?? "",
+            STYLE: String(cellOf(r, "STYLE") || "").trim(),
             DESKRIPSI: cellOf(r, "DESKRIPSI") ?? "",
             Net: cellOf(r, "Net") ?? 0,
           }))
@@ -272,7 +369,7 @@ const RegSalesKonsinyasiPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [brandId, fromDate, toDate]);
+  }, [brandId, fromDate, storeId, toDate]);
 
   const kategoriOpts = useMemo(() => {
     const brands = [...new Set(rows.map((r) => String(r.BRAND || "").toUpperCase()).filter(Boolean))].sort();
@@ -313,6 +410,51 @@ const RegSalesKonsinyasiPage = () => {
     }
   }, [exportBrands, exporting, fromDate, rows, toDate]);
 
+  const onExportManPower = useCallback(async () => {
+    if (!fromDate || !toDate || exporting) return;
+    setExporting(true);
+    setError("");
+    try {
+      const res = await svc.list({
+        from_date: fromDate,
+        to_date: toDate,
+        id_brand: brandId || "ALL",
+        id_store: storeId || "ALL",
+        tipe: "MANPOWER",
+      });
+      if (!isSuccess(res)) {
+        setError(res?.responseMessage || "Gagal memuat data Sales Man Power");
+        return;
+      }
+      const picked = exportBrands.map((o) => o.value);
+      const useAll = !picked.length || picked.includes("ALL");
+      const raw = extractRows(res)
+        .filter((r) => !HIDDEN_STORES.has(String(cellOf(r, "ID_STORE") || "").toUpperCase()))
+        .map((r) => ({
+          ID_STORE: cellOf(r, "ID_STORE") ?? "",
+          TANGGAL: cellOf(r, "TANGGAL") ?? "",
+          ID_SALES: cellOf(r, "ID_SALES") ?? "",
+          NAMA_SALES: cellOf(r, "NAMA_SALES") ?? "",
+          BRAND: String(cellOf(r, "BRAND") || "").toUpperCase(),
+          STYLE: String(cellOf(r, "STYLE") || "").trim(),
+          QTY: Number(cellOf(r, "QTY") || 0),
+          NET: Number(cellOf(r, "NET") || 0),
+        }));
+      const source = useAll ? raw : raw.filter((r) => picked.includes(r.BRAND));
+      if (!source.length) {
+        setError("Tidak ada data Sales Man Power untuk filter yang dipilih");
+        return;
+      }
+      const buffer = await buildManPowerWorkbook(source);
+      const tag = useAll ? "ALL" : picked.join("-");
+      saveXlsxFile(buffer, `Sales_Konsinyasi_ManPower_${tag}_${fromDate}_${toDate}.xlsx`);
+    } catch (e) {
+      setError(e?.message || "Gagal export Sales Man Power");
+    } finally {
+      setExporting(false);
+    }
+  }, [brandId, exportBrands, exporting, fromDate, storeId, toDate]);
+
   const brandGroups = useMemo(() => {
     const map = new Map();
     rows.forEach((r) => {
@@ -341,14 +483,38 @@ const RegSalesKonsinyasiPage = () => {
   const showBrandTabs = brandId === "ALL" && brandGroups.length > 0;
   const grandQty = brandGroups.reduce((sum, g) => sum + g.count, 0);
   const grandNet = brandGroups.reduce((sum, g) => sum + g.total, 0);
-  const visibleRows = showBrandTabs
-    ? brandGroups.find((g) => g.brand === activeBrand)?.rows || []
-    : rows;
+  const baseVisibleRows = useMemo(
+    () =>
+      showBrandTabs
+        ? brandGroups.find((g) => g.brand === activeBrand)?.rows || []
+        : rows,
+    [activeBrand, brandGroups, rows, showBrandTabs]
+  );
+  const visibleRows = useMemo(() => {
+    const copy = [...baseVisibleRows];
+    if (sortKey) {
+      copy.sort((a, b) => compareRows(a, b, sortKey, sortDir));
+    }
+    return copy.map((r, i) => ({ ...r, NO: i + 1 }));
+  }, [baseVisibleRows, sortDir, sortKey]);
+
+  const styleGroups = useMemo(() => {
+    const map = new Map();
+    baseVisibleRows.forEach((r) => {
+      const style = String(r.STYLE || "").trim() || "TANPA STYLE";
+      const cur = map.get(style) || { style, count: 0, total: 0 };
+      cur.count += 1;
+      cur.total += Number(r.Net || 0);
+      map.set(style, cur);
+    });
+    return [...map.values()].sort((a, b) => b.total - a.total || a.style.localeCompare(b.style));
+  }, [baseVisibleRows]);
+
   const totalNet = useMemo(
     () => visibleRows.reduce((sum, r) => sum + Number(r.Net || 0), 0),
     [visibleRows]
   );
-  const scrollRevision = `${loading ? "loading" : "ready"}-${visibleRows.length}-${activeBrand}-${error || "ok"}`;
+  const scrollRevision = `${loading ? "loading" : "ready"}-${visibleRows.length}-${activeBrand}-${sortKey}-${sortDir}-${error || "ok"}`;
 
   return (
     <AccessGuard moduleCode="REG_RPT_SALES_KONSINYASI">
@@ -401,8 +567,18 @@ const RegSalesKonsinyasiPage = () => {
                           styles={filterSelectStyles}
                           placeholder="Brand"
                           options={BRAND_OPTS}
-                          value={BRAND_OPTS.find((o) => o.value === brandId) || null}
-                          onChange={(o) => setBrandId(o?.value || "YORS")}
+                          value={BRAND_OPTS.find((o) => o.value === brandId) || ALL_OPT}
+                          onChange={(o) => setBrandId(o?.value || "ALL")}
+                        />
+                      </li>
+                      <li className="hrd-filter-select" style={{ minWidth: 160 }}>
+                        <RSelect
+                          className="hrd-filter-rselect"
+                          styles={filterSelectStyles}
+                          placeholder="Store"
+                          options={storeOpts}
+                          value={storeOpts.find((o) => String(o.value) === String(storeId)) || ALL_OPT}
+                          onChange={(o) => setStoreId(o?.value || "ALL")}
                         />
                       </li>
                       <li>
@@ -416,28 +592,6 @@ const RegSalesKonsinyasiPage = () => {
                         >
                           <Icon pack="premium" name="pencarian" size={32} />
                         </button>
-                      </li>
-                      <li className="hrd-filter-select" style={{ minWidth: 220 }}>
-                        <RSelect
-                          className="hrd-filter-rselect"
-                          styles={filterSelectStyles}
-                          isMulti
-                          placeholder="Kategori export"
-                          options={kategoriOpts}
-                          value={exportBrands}
-                          onChange={onExportBrandChange}
-                        />
-                      </li>
-                      <li>
-                        <Button
-                          color="primary"
-                          size="sm"
-                          disabled={!rows.length || exporting || loading}
-                          onClick={onExport}
-                        >
-                          <Icon name="download" />
-                          <span>{exporting ? "Export..." : "Export Excel"}</span>
-                        </Button>
                       </li>
                     </ul>
                   </div>
@@ -457,9 +611,10 @@ const RegSalesKonsinyasiPage = () => {
             {loaded && rows.length > 0 ? (
               <div className="card rsa-card">
                 <div className="card-inner">
-                  {showBrandTabs ? (
-                    <>
-                      <div className="rsk-stats">
+                  <div className="rsk-top">
+                    <div className="rsk-top__main">
+                      {showBrandTabs ? (
+                        <div className="rsk-stats">
                         {brandGroups.map((g) => (
                           <div key={g.brand} className="rsk-stat">
                             <span className="rsk-stat__top">
@@ -476,8 +631,46 @@ const RegSalesKonsinyasiPage = () => {
                           </span>
                           <span className="rsk-stat__num">{fmtNum(grandNet)}</span>
                         </div>
+                        </div>
+                      ) : null}
+                    </div>
+                    <div className="rsk-top__export">
+                      <div className="hrd-filter-select" style={{ width: 240 }}>
+                        <RSelect
+                          className="hrd-filter-rselect"
+                          styles={filterSelectStyles}
+                          isMulti
+                          placeholder="Kategori export"
+                          options={kategoriOpts}
+                          value={exportBrands}
+                          onChange={onExportBrandChange}
+                        />
                       </div>
-                      <div className="rsk-pills" role="tablist">
+                      <UncontrolledDropdown>
+                        <DropdownToggle
+                          tag="button"
+                          type="button"
+                          className="btn btn-primary btn-sm dropdown-toggle"
+                          disabled={!rows.length || exporting || loading}
+                        >
+                          <Icon name="download" />
+                          <span>{exporting ? "Export..." : "Export Excel"}</span>
+                        </DropdownToggle>
+                        <DropdownMenu end>
+                          <DropdownItem onClick={onExport} disabled={!rows.length || exporting || loading}>
+                            <Icon name="file-xls" className="me-1" />
+                            <span>Export Sales</span>
+                          </DropdownItem>
+                          <DropdownItem onClick={onExportManPower} disabled={!rows.length || exporting || loading}>
+                            <Icon name="users" className="me-1" />
+                            <span>Export Sales Man Power</span>
+                          </DropdownItem>
+                        </DropdownMenu>
+                      </UncontrolledDropdown>
+                    </div>
+                  </div>
+                  {showBrandTabs ? (
+                    <div className="rsk-pills" role="tablist">
                         {brandGroups.map((g) => (
                           <button
                             key={g.brand}
@@ -490,18 +683,47 @@ const RegSalesKonsinyasiPage = () => {
                             {g.brand}
                           </button>
                         ))}
+                    </div>
+                  ) : null}
+                  {styleGroups.length > 0 ? (
+                    <div className="mt-3">
+                      <div className="text-soft small fw-semibold mb-2">Total by Style</div>
+                      <div className="rsk-stats">
+                        {styleGroups.map((sg) => (
+                          <div key={sg.style} className="rsk-stat">
+                            <span className="rsk-stat__top">
+                              <span className="rsk-stat__label">{sg.style}</span>
+                              <span className="rsk-stat__qty">{sg.count} qty</span>
+                            </span>
+                            <span className="rsk-stat__num">{fmtNum(sg.total)}</span>
+                          </div>
+                        ))}
                       </div>
-                    </>
+                    </div>
                   ) : null}
                   <div className="rds-table-wrap mt-3">
                     <table ref={tableRef} className="rds-table">
                       <thead>
                         <tr>
-                          {COLUMNS.map((c) => (
-                            <th key={c.key} className={c.num ? "num" : ""} style={c.width ? { width: c.width } : undefined}>
-                              {c.label}
-                            </th>
-                          ))}
+                          {COLUMNS.map((c) => {
+                            const canSort = c.sortable !== false;
+                            const active = canSort && sortKey === c.key;
+                            return (
+                              <th
+                                key={c.key}
+                                className={c.num ? "num" : ""}
+                                style={{
+                                  ...(c.width ? { width: c.width } : {}),
+                                  ...(canSort ? { cursor: "pointer", userSelect: "none" } : {}),
+                                }}
+                                onClick={canSort ? () => toggleSort(c.key) : undefined}
+                                title={canSort ? `Urutkan berdasarkan ${c.label}` : undefined}
+                              >
+                                {c.label}
+                                {active ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+                              </th>
+                            );
+                          })}
                         </tr>
                       </thead>
                       <tbody>
@@ -521,7 +743,7 @@ const RegSalesKonsinyasiPage = () => {
                       </tbody>
                       <tfoot>
                         <tr>
-                          <td colSpan={8} style={{ textAlign: "right", fontWeight: 700 }}>
+                          <td colSpan={COLUMNS.length - 1} style={{ textAlign: "right", fontWeight: 700 }}>
                             TOTAL
                           </td>
                           <td className="num" style={{ fontWeight: 700 }}>
