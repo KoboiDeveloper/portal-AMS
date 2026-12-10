@@ -41,6 +41,9 @@ const TIPE_OPTS = [
   { value: "ALL", label: "ALL" },
   { value: "NASIONAL", label: "SO NASIONAL" },
   { value: "PARSIAL", label: "SO PARSIAL" },
+  { value: "NASIONAL_AMS", label: "NASIONAL_AMS" },
+  { value: "KONSINYASI", label: "KONSINYASI" },
+  { value: "SHOPPING_BAG", label: "SHOPPING_BAG" },
 ];
 const TIPE_FORM_OPTS = TIPE_OPTS.filter((o) => o.value !== "ALL");
 
