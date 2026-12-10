@@ -252,21 +252,46 @@ const buildManPowerWorkbook = async (source) => {
 
   wb.calcProperties.fullCalcOnLoad = true;
 
+  const ACH_BRAND = "YORS";
   const ach = wb.addWorksheet("Achievement");
-  ach.getCell("A1").value = "Target NET / bulan";
-  ach.getCell("B1").value = 10000000;
-  ach.getCell("B1").numFmt = moneyFmt;
-  ach.getCell("A2").value = "Persen bonus";
-  ach.getCell("B2").value = 0.03;
-  ach.getCell("B2").numFmt = "0%";
+  ach.getCell("A1").value = "Brand bonus";
+  ach.getCell("B1").value = ACH_BRAND;
   ach.getCell("A1").font = { bold: true };
-  ach.getCell("A2").font = { bold: true };
-  ["B1", "B2"].forEach((addr) => {
-    ach.getCell(addr).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF9DB" } };
+
+  const tierHeaders = ["TIER", "PENJUALAN MULAI", "PENJUALAN HINGGA", "PERSEN", "INSENTIF MINIMAL", "INSENTIF MAKSIMAL"];
+  const tierHeaderRow = ach.getRow(3);
+  tierHeaders.forEach((h, idx) => {
+    tierHeaderRow.getCell(idx + 1).value = h;
+  });
+  tierHeaderRow.font = { bold: true };
+  tierHeaderRow.eachCell((cell) => {
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD6E6F5" } };
+    cell.alignment = { horizontal: "center" };
+  });
+  const tiers = [
+    { label: "Tier 1", mulai: 10000000, hingga: 100000000, persen: 0.03, min: 300000, max: 3000000 },
+    { label: "Tier 2", mulai: 100000000, hingga: 300000000, persen: 0.04, min: 4000000, max: 12000000 },
+  ];
+  tiers.forEach((t, i) => {
+    const r = 4 + i;
+    ach.getCell(`A${r}`).value = t.label;
+    ach.getCell(`B${r}`).value = t.mulai;
+    ach.getCell(`C${r}`).value = t.hingga;
+    ach.getCell(`D${r}`).value = t.persen;
+    ach.getCell(`E${r}`).value = t.min;
+    ach.getCell(`F${r}`).value = t.max;
+    ach.getCell(`B${r}`).numFmt = moneyFmt;
+    ach.getCell(`C${r}`).numFmt = moneyFmt;
+    ach.getCell(`D${r}`).numFmt = "0%";
+    ach.getCell(`E${r}`).numFmt = moneyFmt;
+    ach.getCell(`F${r}`).numFmt = moneyFmt;
+    ["B", "D", "E", "F"].forEach((c) => {
+      ach.getCell(`${c}${r}`).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF9DB" } };
+    });
   });
 
   const achHeaders = ["NO", "BULAN", "ID_STORE", "ID_SALES", "NAMA_SALES", "QTY", "TOTAL NET", "STATUS", "BONUS"];
-  const achHeaderRow = ach.getRow(4);
+  const achHeaderRow = ach.getRow(7);
   achHeaders.forEach((h, idx) => {
     achHeaderRow.getCell(idx + 1).value = h;
   });
@@ -278,6 +303,7 @@ const buildManPowerWorkbook = async (source) => {
 
   const keyMap = new Map();
   source.forEach((r) => {
+    if (String(r.BRAND || "").toUpperCase() !== ACH_BRAND) return;
     const nik = String(r.ID_SALES || "").trim();
     if (!nik) return;
     const bulan = String(r.TANGGAL || "").slice(0, 7);
@@ -295,10 +321,10 @@ const buildManPowerWorkbook = async (source) => {
 
   const smRange = (col) => `'Sales Man Power'!$${col}$2:$${col}$${lastData}`;
   const sumByKey = (col, r) =>
-    `SUMIFS(${smRange(col)},${smRange("J")},$B${r}&"*",${smRange("B")},$C${r},${smRange("D")},$D${r})`;
+    `SUMIFS(${smRange(col)},${smRange("J")},$B${r}&"*",${smRange("B")},$C${r},${smRange("D")},$D${r},${smRange("F")},$B$1)`;
 
   achKeys.forEach((k, i) => {
-    const r = 5 + i;
+    const r = 8 + i;
     ach.getCell(`A${r}`).value = i + 1;
     ach.getCell(`B${r}`).value = k.bulan;
     ach.getCell(`C${r}`).value = k.store;
@@ -307,28 +333,30 @@ const buildManPowerWorkbook = async (source) => {
     ach.getCell(`F${r}`).value = { formula: sumByKey("H", r) };
     ach.getCell(`G${r}`).value = { formula: sumByKey("I", r) };
     ach.getCell(`G${r}`).numFmt = moneyFmt;
-    ach.getCell(`H${r}`).value = { formula: `IF(G${r}>=$B$1,"TERCAPAI","BELUM")` };
-    ach.getCell(`I${r}`).value = { formula: `IF(G${r}>=$B$1,G${r}*$B$2,0)` };
+    ach.getCell(`H${r}`).value = { formula: `IF(G${r}>=$B$4,"TERCAPAI","BELUM")` };
+    ach.getCell(`I${r}`).value = {
+      formula: `IF(G${r}>=$B$5,MIN(MAX(G${r}*$D$5,$E$5),$F$5),IF(G${r}>=$B$4,MIN(MAX(G${r}*$D$4,$E$4),$F$4),0))`,
+    };
     ach.getCell(`I${r}`).numFmt = moneyFmt;
   });
 
-  const achLast = 4 + achKeys.length;
+  const achLast = 7 + achKeys.length;
   const achTotal = achLast + 1;
   ach.getCell(`E${achTotal}`).value = "TOTAL";
-  ach.getCell(`F${achTotal}`).value = { formula: achKeys.length ? `SUM(F5:F${achLast})` : "0" };
-  ach.getCell(`G${achTotal}`).value = { formula: achKeys.length ? `SUM(G5:G${achLast})` : "0" };
+  ach.getCell(`F${achTotal}`).value = { formula: achKeys.length ? `SUM(F8:F${achLast})` : "0" };
+  ach.getCell(`G${achTotal}`).value = { formula: achKeys.length ? `SUM(G8:G${achLast})` : "0" };
   ach.getCell(`G${achTotal}`).numFmt = moneyFmt;
-  ach.getCell(`I${achTotal}`).value = { formula: achKeys.length ? `SUM(I5:I${achLast})` : "0" };
+  ach.getCell(`I${achTotal}`).value = { formula: achKeys.length ? `SUM(I8:I${achLast})` : "0" };
   ach.getCell(`I${achTotal}`).numFmt = moneyFmt;
   ach.getRow(achTotal).font = { bold: true };
 
   ach.columns = [
     { width: 20 },
-    { width: 12 },
-    { width: 12 },
+    { width: 18 },
+    { width: 18 },
     { width: 14 },
     { width: 28 },
-    { width: 10 },
+    { width: 16 },
     { width: 16 },
     { width: 12 },
     { width: 16 },
@@ -506,7 +534,7 @@ const RegSalesKonsinyasiPage = () => {
       const res = await svc.list({
         from_date: fromDate,
         to_date: toDate,
-        id_brand: brandId || "ALL",
+        id_brand: "ALL",
         id_store: storeId || "ALL",
         tipe: "MANPOWER",
       });
@@ -541,7 +569,7 @@ const RegSalesKonsinyasiPage = () => {
     } finally {
       setExporting(false);
     }
-  }, [brandId, exportBrands, exporting, fromDate, storeId, toDate]);
+  }, [exportBrands, exporting, fromDate, storeId, toDate]);
 
   const brandGroups = useMemo(() => {
     const map = new Map();
