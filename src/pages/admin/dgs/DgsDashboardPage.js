@@ -29,6 +29,7 @@ import {
   ScPageHeader,
 } from "./sc";
 import DgsContentShell from "./shell/DgsContentShell";
+import ShopeeAuthCallback from "./shopee/ShopeeAuthCallback";
 import "../regional/reg-mp-ar-list.css";
 import "./dgs.css";
 import { toast } from "react-toastify";
@@ -155,6 +156,8 @@ const DgsDashboardPage = () => {
     const params = new URLSearchParams(window.location.search);
     const code = params.get("code") || params.get("auth_code");
     if (!code) return undefined;
+    // Callback Shopee membawa shop_id (ditangani ShopeeAuthCallback), bukan TikTok.
+    if (params.get("shop_id")) return undefined;
     let alive = true;
     setTiktokAuthMsg("Menyimpan otorisasi TikTok…");
     exchangeDgsTiktokAuth(code)
@@ -363,6 +366,7 @@ const DgsDashboardPage = () => {
                 {tiktokAuthMsg}
               </ScNotice>
             ) : null}
+            <ShopeeAuthCallback />
 
             <div className="dgs-filters">
               <div className="reg-ar-f-item">

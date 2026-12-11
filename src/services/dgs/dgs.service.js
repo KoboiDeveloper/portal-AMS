@@ -44,6 +44,8 @@ export const postDgsReturConfirm = (formData) =>
 
 /** Shopee Open API proxy */
 export const getDgsShopeeTokenStatus = () => api.get(`${base}/shopee/token-status`);
+export const postDgsShopeeAuthCode = (body) =>
+  api.post(`${base}/shopee/auth-code`, body, { timeout: 60000 });
 export const getDgsShopeeOrders = (params = {}) =>
   api.get(`${base}/shopee/orders`, { params, timeout: 120000 });
 export const getDgsShopeeReturns = (params = {}) =>
