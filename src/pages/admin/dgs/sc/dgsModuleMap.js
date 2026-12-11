@@ -206,8 +206,7 @@ export const DGS_NAV_SECTIONS = [
     id: "shopee",
     label: "Shopee",
     icon: "shopee",
-    disabled: true, // partner key expired — aktifkan lagi setelah key baru
-    disabledHint: "Sementara nonaktif (API key Shopee)",
+    disabled: false,
     groups: channelMenuGroups("shopee", "/dgs/shopee"),
   },
   {
